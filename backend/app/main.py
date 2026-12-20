@@ -1,4 +1,7 @@
+from pathlib import Path
+
 from fastapi import Depends, FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from app import models  # noqa: F401
 from app.core.deps import require_role
@@ -11,6 +14,10 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="MuscleMate")
 app.include_router(auth.router)
+
+# Serve the frontend folder at /web
+FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
+app.mount("/web", StaticFiles(directory=FRONTEND_DIR, html=True), name="web")
 
 
 @app.get("/")
