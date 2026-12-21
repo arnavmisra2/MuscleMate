@@ -2,6 +2,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import RedirectResponse
 
 from app import models  # noqa: F401
 from app.core.deps import require_role
@@ -20,12 +21,11 @@ FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 app.mount("/web", StaticFiles(directory=FRONTEND_DIR, html=True), name="web")
 
 
-@app.get("/")
-def home():
+@app.get("/", include_in_schema=False)
+def root():
+    return RedirectResponse("/web/public/index.html")
+
+
+@app.get("/health")
+def health():
     return {"message": "MuscleMate is running"}
-
-
-# TEMPORARY test route: delete once real owner routes exist.
-@app.get("/owner-only")
-def owner_only(user: User = Depends(require_role(Role.owner))):
-    return {"message": f"Hello owner {user.name}"}

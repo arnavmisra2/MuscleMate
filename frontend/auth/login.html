@@ -4,25 +4,39 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MuscleMate | Log in</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,700..900&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/web/shared/css/style.css">
 </head>
 <body class="auth-page">
-  <main class="card">
-    <h1>MuscleMate</h1>
-    <p class="subtitle">Log in to your account</p>
+  <aside class="auth-brand">
+    <a class="wordmark" href="/web/public/index.html"><span class="plate-mark" aria-hidden="true"></span>MuscleMate</a>
+    <div>
+      <h2>Your next session starts here.</h2>
+      <p>Log in to book classes, log your lifts, or run your gym.</p>
+    </div>
+    <a class="back" href="/web/public/index.html">Back to home</a>
+  </aside>
 
-    <form id="login-form" novalidate>
-      <label for="email">Email</label>
-      <input id="email" type="email" autocomplete="username" required>
+  <main class="auth-main">
+    <div class="card">
+      <h1>Log in</h1>
+      <p class="subtitle">Use the email you registered with.</p>
 
-      <label for="password">Password</label>
-      <input id="password" type="password" autocomplete="current-password" required>
+      <form id="login-form" novalidate>
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="username" required>
 
-      <p id="error" class="error" role="alert" hidden></p>
-      <button type="submit" id="submit">Log in</button>
-    </form>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required>
 
-    <p class="switch">New here? <a href="/web/auth/register.html">Create an account</a></p>
+        <p id="error" class="error" role="alert" hidden></p>
+        <button type="submit" id="submit">Log in</button>
+      </form>
+
+      <p class="switch">New here? <a href="/web/auth/register.html">Create an account</a></p>
+    </div>
   </main>
 
   <script src="/web/shared/js/api.js"></script>
@@ -48,7 +62,7 @@
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
       if (!email || !password) {
-        showError("Please enter your email and password.");
+        showError("Enter your email and password.");
         return;
       }
 
@@ -59,7 +73,7 @@
         const user = await API.me();
         API.goHome(user);
       } catch (err) {
-        showError(err instanceof TypeError ? "Cannot reach the server." : err.message);
+        showError(err instanceof TypeError ? "Cannot reach the server. Check your connection and try again." : err.message);
         submitBtn.disabled = false;
         submitBtn.textContent = "Log in";
       }

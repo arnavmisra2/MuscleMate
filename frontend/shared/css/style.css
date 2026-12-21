@@ -1,21 +1,24 @@
 :root {
-  --bg: #f5f6f8;
+  --ink: #1f2d3a;
+  --bg: #eef1f3;
   --surface: #ffffff;
-  --text: #1b1f24;
-  --muted: #5f6b7a;
-  --border: #d9dee5;
-  --accent: #e4572e;
-  --accent-text: #ffffff;
+  --text: #1f2d3a;
+  --muted: #55667a;
+  --border: #d5dce3;
+  --accent: #c9ae74;
+  --accent-text: #1f2d3a;
+  --link: #1f4fbf;
   --error: #b42318;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #12151a;
-    --surface: #1b2027;
-    --text: #eef1f5;
-    --muted: #a0abb8;
-    --border: #2d3540;
+    --bg: #0e161f;
+    --surface: #16212c;
+    --text: #eef2f6;
+    --muted: #9fb0c1;
+    --border: #2b3947;
+    --link: #8fb0ff;
     --error: #ff8a80;
   }
 }
@@ -24,29 +27,71 @@
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Work Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background: var(--bg);
   color: var(--text);
+  line-height: 1.5;
 }
 
+a { color: var(--link); }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+
+/* ---------- login / register: split layout ---------- */
 .auth-page {
   min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.auth-brand {
+  background: var(--ink);
+  color: #eef2f6;
+  padding: 40px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.auth-brand .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.plate-mark {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ink) 0 22%, var(--accent) 23%);
+}
+
+.auth-brand h2 {
+  margin: 0 0 14px;
+  font-family: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  font-stretch: 75%;
+  font-weight: 800;
+  font-size: clamp(2.2rem, 4.5vw, 3.6rem);
+  line-height: 1;
+  max-width: 12ch;
+}
+
+.auth-brand p { margin: 0; color: #c3cfda; max-width: 38ch; }
+.auth-brand .back { color: #c3cfda; font-size: 0.95rem; }
+
+.auth-main {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 32px 20px;
 }
 
-.card {
-  width: 100%;
-  max-width: 400px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 28px;
-}
-
-.card h1 { margin: 0 0 4px; font-size: 1.6rem; }
+.card { width: 100%; max-width: 380px; }
+.card h1 { margin: 0 0 4px; font-size: 1.7rem; }
 .subtitle { margin: 0 0 20px; color: var(--muted); }
 
 label { display: block; margin: 14px 0 6px; font-size: 0.9rem; font-weight: 600; }
@@ -55,24 +100,24 @@ input {
   width: 100%;
   padding: 11px 12px;
   font-size: 1rem;
+  font-family: inherit;
   color: var(--text);
-  background: var(--bg);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
 }
-
-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 button[type="submit"] {
   width: 100%;
   margin-top: 20px;
   padding: 12px;
   font-size: 1rem;
+  font-family: inherit;
   font-weight: 600;
   color: var(--accent-text);
   background: var(--accent);
   border: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   cursor: pointer;
 }
 
@@ -80,9 +125,16 @@ button[type="submit"]:disabled { opacity: 0.6; cursor: wait; }
 
 .error { margin: 14px 0 0; color: var(--error); font-size: 0.9rem; }
 .hint { margin: 6px 0 0; color: var(--muted); font-size: 0.8rem; }
-.switch { margin: 18px 0 0; text-align: center; color: var(--muted); font-size: 0.9rem; }
-a { color: var(--accent); }
+.switch { margin: 18px 0 0; color: var(--muted); font-size: 0.9rem; }
 
+@media (max-width: 820px) {
+  .auth-page { grid-template-columns: 1fr; }
+  .auth-brand { padding: 24px 20px; gap: 16px; }
+  .auth-brand h2 { font-size: 2rem; }
+  .auth-brand p, .auth-brand .back { display: none; }
+}
+
+/* ---------- dashboards (placeholders for now) ---------- */
 .topbar {
   display: flex;
   justify-content: space-between;
@@ -95,7 +147,8 @@ a { color: var(--accent); }
 .link {
   background: none;
   border: 0;
-  color: var(--accent);
+  font-family: inherit;
+  color: var(--link);
   font-size: 1rem;
   cursor: pointer;
 }

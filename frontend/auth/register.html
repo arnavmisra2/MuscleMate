@@ -4,29 +4,43 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MuscleMate | Create account</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,700..900&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/web/shared/css/style.css">
 </head>
 <body class="auth-page">
-  <main class="card">
-    <h1>MuscleMate</h1>
-    <p class="subtitle">Create your account</p>
+  <aside class="auth-brand">
+    <a class="wordmark" href="/web/public/index.html"><span class="plate-mark" aria-hidden="true"></span>MuscleMate</a>
+    <div>
+      <h2>Start with a plan you can measure.</h2>
+      <p>Create an account to join classes, check in with a QR code, and track every lift.</p>
+    </div>
+    <a class="back" href="/web/public/index.html">Back to home</a>
+  </aside>
 
-    <form id="register-form" novalidate>
-      <label for="name">Full name</label>
-      <input id="name" type="text" autocomplete="name" required>
+  <main class="auth-main">
+    <div class="card">
+      <h1>Create your account</h1>
+      <p class="subtitle">It takes under a minute.</p>
 
-      <label for="email">Email</label>
-      <input id="email" type="email" autocomplete="email" required>
+      <form id="register-form" novalidate>
+        <label for="name">Full name</label>
+        <input id="name" type="text" autocomplete="name" required>
 
-      <label for="password">Password</label>
-      <input id="password" type="password" autocomplete="new-password" required>
-      <p class="hint">At least 8 characters, with a letter and a number.</p>
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" required>
 
-      <p id="error" class="error" role="alert" hidden></p>
-      <button type="submit" id="submit">Create account</button>
-    </form>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="new-password" required>
+        <p class="hint">At least 8 characters, with a letter and a number.</p>
 
-    <p class="switch">Already have an account? <a href="/web/auth/login.html">Log in</a></p>
+        <p id="error" class="error" role="alert" hidden></p>
+        <button type="submit" id="submit">Create account</button>
+      </form>
+
+      <p class="switch">Already have an account? <a href="/web/auth/login.html">Log in</a></p>
+    </div>
   </main>
 
   <script src="/web/shared/js/api.js"></script>
@@ -48,7 +62,7 @@
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
       if (!name || !email || !password) {
-        showError("Please fill in all the fields.");
+        showError("Fill in your name, email and password.");
         return;
       }
 
@@ -59,7 +73,7 @@
         await API.login(email, password);
         API.goHome(await API.me());
       } catch (err) {
-        showError(err instanceof TypeError ? "Cannot reach the server." : err.message);
+        showError(err instanceof TypeError ? "Cannot reach the server. Check your connection and try again." : err.message);
         submitBtn.disabled = false;
         submitBtn.textContent = "Create account";
       }
