@@ -3,25 +3,27 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MuscleMate | Client</title>
+  <title>MuscleMate | Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,700..900\&family=Work+Sans:wght@400;500;600;700\&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/app.css">
 </head>
 <body>
-  <header class="topbar">
-    <strong>MuscleMate · Client</strong>
-    <button id="logout" class="link">Log out</button>
-  </header>
-  <main class="container">
-    <h1 id="welcome">Loading…</h1>
-    <p>Client dashboard coming soon.</p>
-  </main>
+  <div id="app-root"></div>
 
   <script src="/web/shared/js/api.js"></script>
+  <script src="/web/shared/js/shell.js"></script>
   <script>
-    API.requireRole("client").then((user) => {
-      document.getElementById("welcome").textContent = "Welcome, " + user.name;
-    });
-    document.getElementById("logout").addEventListener("click", () => API.logout());
+    (async function () {
+      const { user, content } = await Shell.mount({ role: "client", active: "dashboard", title: "Dashboard" });
+      content.innerHTML = `
+        <h2 class="greeting" id="greeting"></h2>
+        <p class="lead">This is where you will see your membership, workouts, progress and meals.</p>
+        <section class="panel"><p class="empty">Nothing here yet. The sections in the menu marked "Soon" are coming next.</p></section>`;
+      document.getElementById("greeting").textContent = Shell.greeting() + ", " + user.name.split(" ")[0];
+    })();
   </script>
 </body>
 </html>

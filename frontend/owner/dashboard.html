@@ -3,25 +3,99 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MuscleMate | Owner</title>
+  <title>MuscleMate | Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,700..900\&family=Work+Sans:wght@400;500;600;700\&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/app.css">
 </head>
 <body>
-  <header class="topbar">
-    <strong>MuscleMate · Owner</strong>
-    <button id="logout" class="link">Log out</button>
-  </header>
-  <main class="container">
-    <h1 id="welcome">Loading…</h1>
-    <p>Owner dashboard coming soon.</p>
-  </main>
+  <div id="app-root"></div>
 
   <script src="/web/shared/js/api.js"></script>
+  <script src="/web/shared/js/shell.js"></script>
   <script>
-    API.requireRole("owner").then((user) => {
-      document.getElementById("welcome").textContent = "Welcome, " + user.name;
-    });
-    document.getElementById("logout").addEventListener("click", () => API.logout());
+    (async function () {
+      const { user, content } = await Shell.mount({ role: "owner", active: "dashboard", title: "Dashboard" });
+
+      // Static markup only. Anything that comes from the database is added with textContent below.
+      content.innerHTML = `
+        <h2 class="greeting" id="greeting"></h2>
+        <p class="lead">Here is how your gym looks today.</p>
+        <div id="notice" hidden></div>
+
+        <section class="stats" aria-label="Summary">
+          <div class="stat"><p class="stat-label">Members</p><p class="stat-value" id="v-clients">…</p><p class="stat-note">Registered clients</p></div>
+          <div class="stat"><p class="stat-label">Trainers</p><p class="stat-value" id="v-trainers">…</p><p class="stat-note">On your team</p></div>
+          <div class="stat"><p class="stat-label">New this week</p><p class="stat-value" id="v-new">…</p><p class="stat-note">Members joined in 7 days</p></div>
+          <div class="stat pending"><p class="stat-label">Active memberships</p><p class="stat-value">&mdash;</p><p class="stat-note">Appears once plans are built</p></div>
+          <div class="stat pending"><p class="stat-label">Check-ins today</p><p class="stat-value">&mdash;</p><p class="stat-note">Appears once QR check-in is built</p></div>
+          <div class="stat pending"><p class="stat-label">Revenue this month</p><p class="stat-value">&mdash;</p><p class="stat-note">Appears once payments are built</p></div>
+        </section>
+
+        <section class="panel" aria-labelledby="recent-title">
+          <h2 id="recent-title">Newest members</h2>
+          <div class="table-wrap" id="recent"></div>
+        </section>`;
+
+      document.getElementById("greeting").textContent = Shell.greeting() + ", " + user.name.split(" ")[0];
+
+      function showError(message) {
+        const box = document.getElementById("notice");
+        box.className = "notice";
+        box.hidden = false;
+        box.textContent = message + " ";
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.textContent = "Try again";
+        retry.addEventListener("click", load);
+        box.appendChild(retry);
+      }
+
+      function renderRecent(clients) {
+        const holder = document.getElementById("recent");
+        holder.textContent = "";
+        if (!clients.length) {
+          const p = document.createElement("p");
+          p.className = "empty";
+          p.textContent = "No members yet. People who register will appear here.";
+          holder.appendChild(p);
+          return;
+        }
+        const table = document.createElement("table");
+        table.className = "table";
+        const head = table.createTHead().insertRow();
+        ["Name", "Email", "Joined"].forEach((label) => {
+          const th = document.createElement("th");
+          th.scope = "col";
+          th.textContent = label;
+          head.appendChild(th);
+        });
+        const body = table.createTBody();
+        clients.forEach((c) => {
+          const row = body.insertRow();
+          row.insertCell().textContent = c.name;
+          row.insertCell().textContent = c.email;
+          row.insertCell().textContent = Shell.formatDate(c.created_at);
+        });
+        holder.appendChild(table);
+      }
+
+      async function load() {
+        document.getElementById("notice").hidden = true;
+        try {
+          const data = await API.request("/owner/summary");
+          document.getElementById("v-clients").textContent = data.clients;
+          document.getElementById("v-trainers").textContent = data.trainers;
+          document.getElementById("v-new").textContent = data.new_clients_7d;
+          renderRecent(data.recent_clients);
+        } catch (err) {
+          showError(err instanceof TypeError ? "Cannot reach the server." : "Could not load your summary.");
+        }
+      }
+      load();
+    })();
   </script>
 </body>
 </html>

@@ -9,6 +9,7 @@ from app.models.user import Role, User
 DEMO_USERS = [
     ("Gym Owner", "owner@musclemate.test", "Owner@1234", Role.owner),
     ("Demo Trainer", "trainer@musclemate.test", "Trainer@1234", Role.trainer),
+    ("Second Trainer", "trainer2@musclemate.test", "Trainer2@1234", Role.trainer),
     ("Demo Client", "client@musclemate.test", "Client@1234", Role.client),
 ]
 
