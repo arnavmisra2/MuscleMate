@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuscleMate | My QR code</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/app.css">
+</head>
+<body>
+  <div id="app-root"></div>
+  <script src="/web/shared/js/api.js"></script>
+  <script src="/web/shared/js/shell.js"></script>
+  <script>
+    (async function () {
+      const { content } = await Shell.mount({ role: "client", active: "qr", title: "My QR code" });
+      const h = Shell.h;
+      content.innerHTML = `
+        <div class="page-head">
+          <div>
+            <h2 class="greeting">Your gym check-in</h2>
+            <p class="lead">Show this code at the front desk to record today's visit.</p>
+          </div>
+          <a class="btn" href="/web/client/membership.html">View membership</a>
+        </div>
+        <div id="notice" hidden></div>
+        <section class="qr-member-card" aria-labelledby="qr-heading">
+          <div class="qr-copy">
+            <p class="section-kicker">MEMBER ACCESS</p>
+            <h2 id="qr-heading">Ready when you are.</h2>
+            <p id="membership-note">Checking your membership…</p>
+            <p class="qr-refresh-note">The QR code refreshes every 35 seconds and expires after 45 seconds.</p>
+            <p class="qr-countdown" id="qr-countdown" aria-live="polite">Preparing a secure code…</p>
+          </div>
+          <div class="qr-frame"><img id="qr-image" alt="Your secure gym check-in QR code" hidden><p id="qr-loading">Preparing your QR code…</p></div>
+        </section>
+        <details class="qr-manual">
+          <summary>Enter the code manually</summary>
+          <p>If the scanner camera is unavailable, copy this temporary code for the gym owner.</p>
+          <div class="qr-manual-row"><input id="qr-token" type="text" readonly aria-label="Temporary check-in token"><button type="button" class="btn btn-small" id="copy-token">Copy code</button></div>
+        </details>`;
+
+      const el = (id) => document.getElementById(id);
+      let expiresAt = 0;
+      let refreshTimer = null;
+      let countdownTimer = null;
+
+      function showError(message) {
+        const box = el("notice");
+        box.className = "notice";
+        box.hidden = false;
+        box.textContent = message;
+      }
+
+      async function loadCode() {
+        clearTimeout(refreshTimer);
+        try {
+          const data = await API.request("/client/qr");
+          el("qr-image").src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(data.svg);
+          el("qr-image").hidden = false;
+          el("qr-loading").hidden = true;
+          el("qr-token").value = data.token;
+          expiresAt = new Date(data.expires_at).getTime();
+          el("notice").hidden = true;
+          refreshTimer = setTimeout(loadCode, 35000);
+        } catch (err) {
+          showError(err instanceof TypeError ? "Cannot reach the server." : "Could not prepare your QR code. Please try again.");
+          el("qr-loading").textContent = "QR code unavailable";
+          refreshTimer = setTimeout(loadCode, 10000);
+        }
+      }
+
+      async function loadMembershipNote() {
+        try {
+          const data = await API.request("/client/membership");
+          const current = data.current;
+          if (!current || current.status !== "active") {
+            el("membership-note").textContent = "An active membership is required for check-in. Your owner will see why a scan is refused.";
+            el("membership-note").className = "qr-membership-warning";
+          } else {
+            el("membership-note").textContent = current.plan_name + " · " + current.days_remaining + (current.days_remaining === 1 ? " day left" : " days left");
+          }
+        } catch (_) {
+          el("membership-note").textContent = "An active membership is required for check-in.";
+        }
+      }
+
+      function updateCountdown() {
+        const remaining = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+        el("qr-countdown").textContent = remaining ? "Code expires in " + remaining + " seconds" : "Refreshing your code…";
+      }
+
+      el("copy-token").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(el("qr-token").value);
+          el("copy-token").textContent = "Copied";
+          setTimeout(() => { el("copy-token").textContent = "Copy code"; }, 1600);
+        } catch (_) {
+          el("qr-token").select();
+          document.execCommand("copy");
+          el("copy-token").textContent = "Copied";
+          setTimeout(() => { el("copy-token").textContent = "Copy code"; }, 1600);
+        }
+      });
+
+      loadMembershipNote();
+      await loadCode();
+      countdownTimer = setInterval(updateCountdown, 1000);
+      window.addEventListener("beforeunload", () => { clearTimeout(refreshTimer); clearInterval(countdownTimer); });
+    })();
+  </script>
+</body>
+</html>

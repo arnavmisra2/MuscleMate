@@ -67,7 +67,13 @@ const API = {
   },
 
   goHome(user) {
-    location.href = HOMES[user.role] || LOGIN_URL;
+    const home = user && HOMES[user.role];
+    if (!home) {
+      this.clear();
+      location.href = LOGIN_URL;
+      return;
+    }
+    location.href = home;
   },
 
   logout() {

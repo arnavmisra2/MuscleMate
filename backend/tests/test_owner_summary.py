@@ -64,6 +64,17 @@ def test_trainer_is_forbidden(api):
     assert api.get("/owner/summary", headers=token_for(api, "trainer@example.com")).status_code == 403
 
 
+def test_me_returns_each_accounts_registered_role(api):
+    for email, expected_role in [
+        ("owner@example.com", "owner"),
+        ("trainer@example.com", "trainer"),
+        ("carl@example.com", "client"),
+    ]:
+        response = api.get("/auth/me", headers=token_for(api, email))
+        assert response.status_code == 200
+        assert response.json()["role"] == expected_role
+
+
 def test_owner_gets_correct_counts(api):
     res = api.get("/owner/summary", headers=token_for(api, "owner@example.com"))
     assert res.status_code == 200

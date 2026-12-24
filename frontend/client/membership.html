@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuscleMate | My membership</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/app.css">
+</head>
+<body>
+  <div id="app-root"></div>
+  <script src="/web/shared/js/api.js"></script>
+  <script src="/web/shared/js/shell.js"></script>
+  <script>
+    (async function () {
+      const { content } = await Shell.mount({ role: "client", active: "membership", title: "My membership" });
+      const h = Shell.h;
+      content.innerHTML = `
+        <div class="page-head">
+          <div>
+            <h2 class="greeting">My membership</h2>
+            <p class="lead">Your current plan and membership history.</p>
+          </div>
+        </div>
+        <div id="notice" hidden></div>
+
+        <section class="client-membership-hero" aria-labelledby="current-plan">
+          <div class="client-membership-copy">
+            <p class="section-kicker">CURRENT MEMBERSHIP</p>
+            <h2 id="current-plan">Loading membership…</h2>
+            <p class="client-date-range" id="membership-dates"></p>
+          </div>
+          <div class="client-membership-metrics">
+            <div class="client-metric"><span>Plan status</span><strong id="membership-status">—</strong></div>
+            <div class="client-metric"><span>Days remaining</span><strong id="days-remaining">—</strong></div>
+          </div>
+        </section>
+
+        <div class="panel-heading client-section-heading">
+          <div><p class="section-kicker">PLAN TIMELINE</p><h2>Membership history</h2></div>
+        </div>
+        <section class="panel" aria-label="Membership history"><div class="table-wrap" id="membership-history"></div></section>`;
+
+      const el = (id) => document.getElementById(id);
+      const statusLabels = { active: "Active", upcoming: "Starting soon", expired: "Expired", cancelled: "Cancelled" };
+      const statusBadge = (value) => h("span", { class: "badge badge-" + value, text: statusLabels[value] || value });
+
+      function showError(message) {
+        const box = el("notice");
+        box.className = "notice";
+        box.hidden = false;
+        box.textContent = message;
+      }
+
+      function renderCurrent(current) {
+        if (!current) {
+          el("current-plan").textContent = "No membership yet";
+          el("membership-dates").textContent = "Your gym team will add your plan here.";
+          el("membership-status").textContent = "No plan";
+          el("days-remaining").textContent = "—";
+          return;
+        }
+        el("current-plan").textContent = current.plan_name;
+        el("membership-dates").textContent = Shell.formatDay(current.start_date) + " – " + Shell.formatDay(current.end_date);
+        el("membership-status").textContent = statusLabels[current.status] || current.status;
+        el("membership-status").className = "badge badge-" + current.status;
+        el("days-remaining").textContent = current.days_remaining === null ? (current.status === "upcoming" ? "Starts soon" : "—") : current.days_remaining + (current.days_remaining === 1 ? " day" : " days");
+      }
+
+      function renderMemberships(items) {
+        const holder = el("membership-history");
+        holder.textContent = "";
+        if (!items.length) {
+          holder.append(h("p", { class: "empty", text: "No memberships have been assigned yet." }));
+          return;
+        }
+        const head = h("tr", {}, ...["Plan", "Start date", "End date", "Status"].map((label) => h("th", { scope: "col", text: label })));
+        const rows = items.map((item) => h("tr", {},
+          h("td", {}, h("strong", { text: item.plan_name })),
+          h("td", { text: Shell.formatDay(item.start_date) }),
+          h("td", { text: Shell.formatDay(item.end_date) }),
+          h("td", {}, statusBadge(item.status))));
+        holder.append(h("table", { class: "table" }, h("thead", {}, head), h("tbody", {}, rows)));
+      }
+
+      try {
+        const data = await API.request("/client/membership");
+        renderCurrent(data.current);
+        renderMemberships(data.memberships);
+      } catch (err) {
+        showError(err instanceof TypeError ? "Cannot reach the server." : "Could not load your membership. Please try again.");
+      }
+    })();
+  </script>
+</body>
+</html>

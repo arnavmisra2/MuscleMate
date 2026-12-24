@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuscleMate | Classes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/app.css">
+</head>
+<body>
+  <div id="app-root"></div>
+  <script src="/web/shared/js/api.js"></script>
+  <script src="/web/shared/js/shell.js"></script>
+  <script>
+    (async function () {
+      const { content } = await Shell.mount({ role: "client", active: "classes", title: "Classes" });
+      const h = Shell.h;
+      content.innerHTML = `
+        <div class="page-head"><div><h2 class="greeting">Classes</h2><p class="lead">Find a session, reserve your spot, or join its waitlist.</p></div></div>
+        <div id="notice" hidden></div>
+        <div class="class-card-grid" id="class-list"></div>`;
+
+      const el = (id) => document.getElementById(id);
+
+      function showNotice(message, kind = "info") {
+        const box = el("notice");
+        box.className = "notice class-notice class-notice-" + kind;
+        box.hidden = !message;
+        box.textContent = message || "";
+      }
+
+      function when(value) {
+        return new Date(value).toLocaleString(undefined, {
+          weekday: "short", day: "numeric", month: "short", year: "numeric",
+          hour: "numeric", minute: "2-digit",
+        });
+      }
+
+      function render(items) {
+        const holder = el("class-list");
+        holder.textContent = "";
+        if (!items.length) {
+          holder.append(h("section", { class: "panel class-empty" }, h("p", { class: "empty", text: "There are no upcoming classes yet. Check back soon." })));
+          return;
+        }
+        for (const item of items) {
+          const isBooked = item.booking_status === "booked";
+          const isWaitlisted = item.booking_status === "waitlisted";
+          const full = item.booked_count >= item.capacity;
+          const statusText = isBooked ? "Booked" : isWaitlisted ? "Waitlist · #" + item.waitlist_position : full ? "Waitlist open" : "Spots available";
+          const buttonText = isBooked ? "Cancel booking" : isWaitlisted ? "Leave waitlist" : full ? "Join waitlist" : "Book a spot";
+          const buttonClass = isBooked || isWaitlisted ? "btn" : "btn btn-primary";
+          const statusClass = isBooked ? "class-pill class-pill-booked" : isWaitlisted ? "class-pill class-pill-waitlisted" : "class-pill";
+          const card = h("article", { class: "class-card" },
+            h("div", { class: "class-card-top" },
+              h("span", { class: "class-card-date", text: when(item.starts_at) }),
+              h("span", { class: statusClass, text: statusText })),
+            h("h3", { text: item.title }),
+            item.description ? h("p", { class: "class-card-description", text: item.description }) : null,
+            h("div", { class: "class-card-meta" },
+              h("span", { text: item.location }),
+              h("span", { text: item.duration_minutes + " min" })),
+            h("p", { class: "class-capacity", text: item.booked_count + " / " + item.capacity + " spots · " + item.waitlist_count + " waiting" }),
+            h("button", { type: "button", class: buttonClass, text: buttonText, "data-class-id": item.id }));
+          card.querySelector("button").addEventListener("click", () => changeBooking(item));
+          holder.append(card);
+        }
+      }
+
+      async function changeBooking(item) {
+        try {
+          if (item.booking_status) {
+            const result = await API.request("/client/classes/" + item.id + "/booking", { method: "DELETE" });
+            showNotice(result.message, "success");
+          } else {
+            const result = await API.request("/client/classes/" + item.id + "/booking", { method: "POST" });
+            showNotice(result.booking_status === "waitlisted" ? "You're on the waitlist at position " + result.waitlist_position + "." : "Your spot is booked.", "success");
+          }
+          await load();
+        } catch (err) {
+          showNotice(err.message || "Could not update your class booking.", "error");
+        }
+      }
+
+      async function load() {
+        try {
+          const data = await API.request("/client/classes");
+          render(data.items);
+        } catch (err) {
+          showNotice(err instanceof TypeError ? "Cannot reach the server." : "Could not load classes.", "error");
+        }
+      }
+
+      await load();
+    })();
+  </script>
+</body>
+</html>

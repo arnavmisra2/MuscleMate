@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 import bcrypt
 import jwt
+import secrets
 
 from app.core.config import settings
 
@@ -34,6 +35,19 @@ def create_access_token(user_id: int, role: str) -> str:
         "exp": expire,        # expiry: PyJWT checks this automatically
     }
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+
+
+def create_checkin_token(user_id: int) -> tuple[str, datetime]:
+    """Create a short-lived token that can only be used for gym check-in."""
+    expires_at = datetime.now(timezone.utc) + timedelta(seconds=45)
+    payload = {
+        "sub": str(user_id),
+        "role": "client",
+        "purpose": "gym_checkin",
+        "jti": secrets.token_urlsafe(12),
+        "exp": expires_at,
+    }
+    return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM), expires_at
 
 
 def decode_access_token(token: str) -> dict | None:

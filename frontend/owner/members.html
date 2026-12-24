@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuscleMate | Members</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/app.css">
+</head>
+<body>
+  <div id="app-root"></div>
+
+  <script src="/web/shared/js/api.js"></script>
+  <script src="/web/shared/js/shell.js"></script>
+  <script>
+    (async function () {
+      const { content } = await Shell.mount({ role: "owner", active: "members", title: "Members" });
+      const h = Shell.h;
+
+      content.innerHTML = `
+        <h2 class="greeting">Members</h2>
+        <p class="lead">Everyone who has registered. Open a member to give them a plan.</p>
+        <div id="notice" hidden></div>
+
+        <div class="toolbar">
+          <input type="search" id="search" placeholder="Search by name or email" aria-label="Search members" autocomplete="off">
+          <select id="status" aria-label="Filter by status">
+            <option value="">All members</option>
+            <option value="active">Active</option>
+            <option value="upcoming">Starting soon</option>
+            <option value="expired">Expired</option>
+            <option value="none">No plan</option>
+          </select>
+          <span class="count" id="count" aria-live="polite"></span>
+        </div>
+
+        <section class="panel" aria-label="Members">
+          <div class="table-wrap" id="list"></div>
+          <div class="pager" id="pager" hidden>
+            <span id="range"></span>
+            <div class="actions">
+              <button type="button" class="btn btn-small" id="prev">Previous</button>
+              <button type="button" class="btn btn-small" id="next">Next</button>
+            </div>
+          </div>
+        </section>
+
+        <dialog id="member-dialog" class="wide" aria-labelledby="m-title">
+          <div class="dialog-head">
+            <h2 id="m-title">Member</h2>
+            <button type="button" class="btn btn-small" id="m-close" aria-label="Close">Close</button>
+          </div>
+          <div class="dialog-body" id="m-body"></div>
+        </dialog>`;
+
+      const STATUS_LABEL = { active: "Active", upcoming: "Starts soon", expired: "Expired", none: "No plan", cancelled: "Cancelled", paid: "Paid", unpaid: "Unpaid" };
+      const badge = (status) => h("span", { class: "badge badge-" + status, text: STATUS_LABEL[status] });
+      const state = { q: "", status: "", offset: 0, limit: 20, total: 0 };
+      let openId = null;
+      const el = (id) => document.getElementById(id);
+
+      function notice(message, retry) {
+        const box = el("notice");
+        box.className = "notice";
+        box.hidden = !message;
+        box.textContent = message ? message + " " : "";
+        if (message && retry) box.append(h("button", { type: "button", text: "Try again", onclick: retry }));
+      }
+
+      const jsonPost = (path, body) => API.request(path, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined,
+      });
+
+      // ---------- list ----------
+      function renderList(data) {
+        state.total = data.total;
+        const holder = el("list");
+        holder.textContent = "";
+        el("count").textContent = data.total + (data.total === 1 ? " member" : " members");
+
+        if (!data.items.length) {
+          const filtered = state.q || state.status;
+          holder.append(h("p", { class: "empty", text: filtered ? "No members match your search." : "No members yet. People who register will appear here." }));
+        } else {
+          const head = h("tr", {}, ...["Member", "Plan", "Status", "Payment", "Ends", ""].map((t) => h("th", { scope: "col", text: t })));
+          const rows = data.items.map((m) => h("tr", {},
+            h("td", {}, h("strong", { text: m.name }), h("span", { class: "cell-sub", text: m.email })),
+            h("td", { text: m.plan_name || "\u2014" }),
+            h("td", {}, badge(m.status)),
+            h("td", {}, m.payment_status ? badge(m.payment_status) : "\u2014", m.due_amount ? h("span", { class: "cell-sub", text: Shell.money(m.due_amount) + " due" }) : null),
+            h("td", { text: m.ends_on ? Shell.formatDay(m.ends_on) : "\u2014" }),
+            h("td", {}, h("div", { class: "actions" },
+              h("button", { type: "button", class: "btn btn-small", text: "Manage", "aria-label": "Manage " + m.name, onclick: () => openMember(m.id) })))));
+          holder.append(h("div", {}, h("table", { class: "table" }, h("thead", {}, head), h("tbody", {}, rows))));
+        }
+
+        const pager = el("pager");
+        pager.hidden = data.total <= state.limit;
+        const first = data.total ? state.offset + 1 : 0;
+        el("range").textContent = "Showing " + first + "\u2013" + Math.min(state.offset + state.limit, data.total) + " of " + data.total;
+        el("prev").disabled = state.offset === 0;
+        el("next").disabled = state.offset + state.limit >= data.total;
+      }
+
+      async function loadList() {
+        notice("");
+        const params = new URLSearchParams({ limit: state.limit, offset: state.offset });
+        if (state.q) params.set("q", state.q);
+        if (state.status) params.set("status", state.status);
+        try {
+          renderList(await API.request("/owner/members?" + params));
+        } catch (err) {
+          notice(err instanceof TypeError ? "Cannot reach the server." : "Could not load members.", loadList);
+        }
+      }
+
+      // ---------- one member ----------
+      async function openMember(id) {
+        openId = id;
+        el("m-title").textContent = "Member";
+        el("m-body").textContent = "Loading\u2026";
+        const dialog = el("member-dialog");
+        if (!dialog.open) dialog.showModal();
+        await refreshMember();
+      }
+
+      async function refreshMember() {
+        const body = el("m-body");
+        try {
+          const [member, plans] = await Promise.all([
+            API.request("/owner/members/" + openId),
+            API.request("/owner/plans?include_inactive=false"),
+          ]);
+          el("m-title").textContent = member.name;
+          body.textContent = "";
+
+          body.append(
+            h("p", { class: "meta" }, member.email, " \u00b7 Joined ", Shell.formatDay(member.joined.slice(0, 10)), " \u00b7 ", badge(member.status)),
+            h("h3", { class: "section-title", text: "Give a plan" }),
+          );
+
+          const error = h("p", { class: "form-error", role: "alert", hidden: true });
+          if (!plans.length) {
+            body.append(h("p", { class: "help", text: "You have no active plans. Create one on the Plans page first." }));
+          } else {
+            const select = h("select", { id: "assign-plan", "aria-label": "Plan" },
+              plans.map((p) => h("option", { value: p.id, text: p.name + " \u00b7 " + p.duration_days + " days \u00b7 " + Shell.money(p.price) })));
+            const button = h("button", { type: "button", class: "btn btn-primary", text: "Assign plan" });
+            button.addEventListener("click", async () => {
+              button.disabled = true;
+              error.hidden = true;
+              try {
+                await jsonPost("/owner/members/" + openId + "/memberships", { plan_id: Number(select.value) });
+                await refreshMember();
+                loadList();
+              } catch (err) {
+                error.textContent = err.message;
+                error.hidden = false;
+                button.disabled = false;
+              }
+            });
+            body.append(h("div", { class: "assign" }, select, button),
+              h("p", { class: "help", text: "If the member already has a plan, the new one starts the day after it ends." }));
+          }
+          body.append(error, h("h3", { class: "section-title", text: "History" }));
+
+          if (!member.memberships.length) {
+            body.append(h("p", { class: "help", text: "No plans yet." }));
+          } else {
+            const head = h("tr", {}, ...["Plan", "From", "To", "Status", "Payment", ""].map((t) => h("th", { scope: "col", text: t })));
+            const rows = member.memberships.map((m) => {
+              const cancelable = m.status === "active" || m.status === "upcoming";
+              return h("tr", {},
+                h("td", {}, m.plan_name, h("span", { class: "cell-sub", text: Shell.money(m.price) })),
+                h("td", { text: Shell.formatDay(m.start_date) }),
+                h("td", { text: Shell.formatDay(m.end_date) }),
+                h("td", {}, badge(m.status)),
+                h("td", {}, badge(m.payment_status), h("span", { class: "cell-sub", text: m.due_amount ? Shell.money(m.due_amount) + " due" : "Paid in full" })),
+                h("td", {}, cancelable ? h("div", { class: "actions" }, h("button", {
+                  type: "button", class: "btn btn-small btn-danger", text: "Cancel",
+                  "aria-label": "Cancel " + m.plan_name + " starting " + m.start_date,
+                  onclick: async () => {
+                    if (!confirm("Cancel this " + m.plan_name + " membership for " + member.name + "?")) return;
+                    try {
+                      await jsonPost("/owner/members/" + openId + "/memberships/" + m.id + "/cancel");
+                      await refreshMember();
+                      loadList();
+                    } catch (err) { error.textContent = err.message; error.hidden = false; }
+                  },
+                })) : null));
+            });
+            body.append(h("div", { class: "table-wrap" }, h("table", { class: "table" }, h("thead", {}, head), h("tbody", {}, rows))));
+          }
+        } catch (err) {
+          body.textContent = err instanceof TypeError ? "Cannot reach the server." : "Could not load this member.";
+        }
+      }
+
+      // ---------- wiring ----------
+      let timer;
+      el("search").addEventListener("input", (e) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => { state.q = e.target.value.trim(); state.offset = 0; loadList(); }, 300);
+      });
+      el("status").addEventListener("change", (e) => { state.status = e.target.value; state.offset = 0; loadList(); });
+      el("prev").addEventListener("click", () => { state.offset = Math.max(0, state.offset - state.limit); loadList(); });
+      el("next").addEventListener("click", () => { state.offset += state.limit; loadList(); });
+      el("m-close").addEventListener("click", () => el("member-dialog").close());
+      loadList();
+    })();
+  </script>
+</body>
+</html>

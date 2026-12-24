@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuscleMate | Payments</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/app.css">
+</head>
+<body>
+  <div id="app-root"></div>
+  <script src="/web/shared/js/api.js"></script>
+  <script src="/web/shared/js/shell.js"></script>
+  <script>
+    (async function () {
+      const { content } = await Shell.mount({ role: "owner", active: "payments", title: "Payments" });
+      const h = Shell.h;
+
+      content.innerHTML = `
+        <div class="page-head">
+          <div>
+            <h2 class="greeting">Payments</h2>
+            <p class="lead">Record in-person payments and see what is still due.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="record-payment">Record payment</button>
+        </div>
+        <div id="notice" hidden></div>
+
+        <section class="payment-summary" aria-label="Revenue for selected month">
+          <div>
+            <p class="section-kicker">MONTHLY REVENUE</p>
+            <h2 id="month-caption">Selected month</h2>
+            <p class="payment-summary-note">Cash, card, and UPI payments recorded</p>
+          </div>
+          <p class="payment-total" id="month-total">₹0</p>
+        </section>
+
+        <div class="toolbar payment-toolbar">
+          <label for="month-filter">Month</label>
+          <input type="month" id="month-filter" aria-label="Filter payments by month">
+          <span class="count" id="count" aria-live="polite"></span>
+        </div>
+
+        <section class="panel" aria-label="Payment history">
+          <div class="table-wrap" id="payment-list"></div>
+          <div class="pager" id="pager" hidden>
+            <span id="range"></span>
+            <div class="actions">
+              <button type="button" class="btn btn-small" id="prev">Previous</button>
+              <button type="button" class="btn btn-small" id="next">Next</button>
+            </div>
+          </div>
+        </section>
+
+        <dialog id="payment-dialog" aria-labelledby="payment-title">
+          <div class="dialog-head">
+            <h2 id="payment-title">Record payment</h2>
+            <button type="button" class="btn btn-small" id="dialog-close" aria-label="Close">Close</button>
+          </div>
+          <form id="payment-form" class="dialog-body payment-form" novalidate>
+            <label for="membership-id">Membership</label>
+            <select id="membership-id" required></select>
+            <p class="help" id="balance-help"></p>
+
+            <div class="field-row">
+              <div>
+                <label for="payment-amount">Amount (rupees)</label>
+                <input id="payment-amount" type="number" min="1" step="1" required>
+              </div>
+              <div>
+                <label for="payment-method">Method</label>
+                <select id="payment-method" required>
+                  <option value="cash">Cash</option>
+                  <option value="card">Card</option>
+                  <option value="upi">UPI</option>
+                </select>
+              </div>
+            </div>
+
+            <label for="payment-date">Payment date</label>
+            <input id="payment-date" type="date" required>
+            <label for="payment-note">Note (optional)</label>
+            <input id="payment-note" type="text" maxlength="255" autocomplete="off" placeholder="Receipt number or short note">
+            <p class="form-error" id="form-error" role="alert" hidden></p>
+            <div class="dialog-foot">
+              <button type="button" class="btn" id="cancel-btn">Cancel</button>
+              <button type="submit" class="btn btn-primary" id="save-payment">Save payment</button>
+            </div>
+          </form>
+        </dialog>`;
+
+      const el = (id) => document.getElementById(id);
+      const dialog = el("payment-dialog");
+      const form = el("payment-form");
+      const state = { month: "", limit: 25, offset: 0, total: 0, today: "", dues: [] };
+
+      function notice(message, retry) {
+        const box = el("notice");
+        box.className = "notice";
+        box.hidden = !message;
+        box.textContent = message ? message + " " : "";
+        if (message && retry) box.append(h("button", { type: "button", text: "Try again", onclick: retry }));
+      }
+
+      function renderPayments(data) {
+        state.total = data.total_count;
+        el("month-total").textContent = Shell.money(data.month_total);
+        const [year, month] = data.month.split("-").map(Number);
+        el("month-caption").textContent = new Date(year, month - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+        el("count").textContent = data.total_count + (data.total_count === 1 ? " payment" : " payments");
+
+        const holder = el("payment-list");
+        holder.textContent = "";
+        if (!data.items.length) {
+          holder.append(h("p", { class: "empty", text: "No payments recorded for this month." }));
+        } else {
+          const methodName = { cash: "Cash", card: "Card", upi: "UPI" };
+          const head = h("tr", {}, ...["Date", "Member", "Membership", "Amount", "Method", "Note"].map((label) => h("th", { scope: "col", text: label })));
+          const rows = data.items.map((payment) => h("tr", {},
+            h("td", { text: Shell.formatDay(payment.paid_on) }),
+            h("td", {}, h("strong", { text: payment.member_name }), h("span", { class: "cell-sub", text: payment.member_email })),
+            h("td", {}, h("strong", { text: payment.plan_name }), h("span", { class: "cell-sub", text: "Membership #" + payment.membership_id })),
+            h("td", { class: "num", text: Shell.money(payment.amount) }),
+            h("td", { text: methodName[payment.method] || payment.method }),
+            h("td", { text: payment.note || "—" })));
+          holder.append(h("table", { class: "table" }, h("thead", {}, head), h("tbody", {}, rows)));
+        }
+
+        const pager = el("pager");
+        pager.hidden = data.total_count <= state.limit;
+        const first = data.total_count ? state.offset + 1 : 0;
+        el("range").textContent = "Showing " + first + "–" + Math.min(state.offset + state.limit, data.total_count) + " of " + data.total_count;
+        el("prev").disabled = state.offset === 0;
+        el("next").disabled = state.offset + state.limit >= data.total_count;
+      }
+
+      function updateMembershipOptions() {
+        const select = el("membership-id");
+        select.textContent = "";
+        if (!state.dues.length) {
+          select.append(h("option", { value: "", text: "No unpaid memberships" }));
+          el("record-payment").disabled = true;
+        } else {
+          state.dues.forEach((membership) => {
+            select.append(h("option", {
+              value: membership.membership_id,
+              text: membership.member_name + " · " + membership.plan_name + " · " + Shell.money(membership.due_amount) + " due",
+            }));
+          });
+          el("record-payment").disabled = false;
+        }
+        updateBalanceHelp();
+      }
+
+      function updateBalanceHelp() {
+        const membership = state.dues.find((item) => String(item.membership_id) === el("membership-id").value);
+        const amount = el("payment-amount");
+        if (!membership) {
+          el("balance-help").textContent = "There are no unpaid memberships to collect.";
+          amount.value = "";
+          amount.removeAttribute("max");
+          return;
+        }
+        amount.max = membership.due_amount;
+        amount.value = membership.due_amount;
+        el("balance-help").textContent = Shell.money(membership.due_amount) + " remains due for " + membership.member_name + ". Partial payments are allowed.";
+      }
+
+      async function load() {
+        notice("");
+        const params = new URLSearchParams({ limit: state.limit, offset: state.offset });
+        if (state.month) params.set("month", state.month);
+        try {
+          const [page, dues] = await Promise.all([
+            API.request("/owner/payments?" + params),
+            API.request("/owner/payments/due"),
+          ]);
+          state.month = page.month;
+          state.today = dues.today;
+          state.dues = dues.items;
+          el("month-filter").value = page.month;
+          renderPayments(page);
+          updateMembershipOptions();
+        } catch (err) {
+          notice(err instanceof TypeError ? "Cannot reach the server." : "Could not load payments.", load);
+        }
+      }
+
+      el("month-filter").addEventListener("change", (event) => {
+        state.month = event.target.value;
+        state.offset = 0;
+        load();
+      });
+      el("prev").addEventListener("click", () => { state.offset = Math.max(0, state.offset - state.limit); load(); });
+      el("next").addEventListener("click", () => { state.offset += state.limit; load(); });
+      el("membership-id").addEventListener("change", updateBalanceHelp);
+      el("record-payment").addEventListener("click", () => {
+        if (!state.dues.length) return;
+        form.reset();
+        el("payment-date").value = state.today;
+        el("payment-date").max = state.today;
+        el("form-error").hidden = true;
+        updateMembershipOptions();
+        dialog.showModal();
+        el("membership-id").focus();
+      });
+      el("dialog-close").addEventListener("click", () => dialog.close());
+      el("cancel-btn").addEventListener("click", () => dialog.close());
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const error = el("form-error");
+        error.hidden = true;
+        const membership = state.dues.find((item) => String(item.membership_id) === el("membership-id").value);
+        const amount = Number(el("payment-amount").value);
+        if (!membership || !Number.isInteger(amount) || amount < 1 || amount > membership.due_amount || !el("payment-date").value) {
+          error.textContent = "Choose a membership and enter a valid payment amount and date.";
+          error.hidden = false;
+          return;
+        }
+
+        const save = el("save-payment");
+        save.disabled = true;
+        try {
+          await API.request("/owner/payments", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              membership_id: membership.membership_id,
+              amount,
+              method: el("payment-method").value,
+              paid_on: el("payment-date").value,
+              note: el("payment-note").value.trim(),
+            }),
+          });
+          dialog.close();
+          await load();
+          notice("Payment recorded.");
+        } catch (err) {
+          error.textContent = err instanceof TypeError ? "Cannot reach the server." : err.message;
+          error.hidden = false;
+        } finally {
+          save.disabled = false;
+        }
+      });
+
+      load();
+    })();
+  </script>
+</body>
+</html>

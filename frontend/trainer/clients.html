@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuscleMate | My clients</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/app.css">
+</head>
+<body>
+  <div id="app-root"></div>
+  <script src="/web/shared/js/api.js"></script>
+  <script src="/web/shared/js/shell.js"></script>
+  <script>
+    (async function () {
+      const { content } = await Shell.mount({ role: "trainer", active: "clients", title: "My clients" });
+      const h = Shell.h;
+      content.innerHTML = `
+        <div class="page-head"><div><h2 class="greeting">My clients</h2><p class="lead">Members who selected you as their trainer.</p></div></div>
+        <div id="notice" hidden></div>
+        <section class="panel trainer-clients-panel"><div class="panel-heading"><div><p class="section-kicker">YOUR COACHING ROSTER</p><h2 id="roster-count">Loading clients…</h2></div></div><div class="table-wrap" id="client-list"></div></section>`;
+
+      const el = (id) => document.getElementById(id);
+      const labels = { active: "Active", upcoming: "Starting soon", expired: "Expired", none: "No membership" };
+
+      function render(data) {
+        el("roster-count").textContent = data.client_count + (data.client_count === 1 ? " client" : " clients");
+        const holder = el("client-list");
+        holder.textContent = "";
+        if (!data.clients.length) {
+          holder.append(h("p", { class: "empty", text: "No members have selected you yet. They will appear here when they choose you from My trainer." }));
+          return;
+        }
+        const head = h("tr", {}, ...["Client", "Membership", "Plan", "Ends"].map((label) => h("th", { scope: "col", text: label })));
+        const rows = data.clients.map((client) => h("tr", {},
+          h("td", {}, h("strong", { text: client.name }), h("span", { class: "cell-sub", text: client.email })),
+          h("td", {}, h("span", { class: "badge badge-" + client.membership_status, text: labels[client.membership_status] || client.membership_status })),
+          h("td", { text: client.plan_name || "—" }),
+          h("td", { text: client.ends_on ? Shell.formatDay(client.ends_on) : "—" })));
+        holder.append(h("table", { class: "table" }, h("thead", {}, head), h("tbody", {}, rows)));
+      }
+
+      async function load() {
+        try {
+          render(await API.request("/trainer/clients"));
+        } catch (err) {
+          const box = el("notice");
+          box.className = "notice";
+          box.hidden = false;
+          box.textContent = err instanceof TypeError ? "Cannot reach the server." : "Could not load your clients.";
+        }
+      }
+      await load();
+    })();
+  </script>
+</body>
+</html>

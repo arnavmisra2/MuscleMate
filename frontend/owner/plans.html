@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuscleMate | Plans</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/app.css">
+</head>
+<body>
+  <div id="app-root"></div>
+
+  <script src="/web/shared/js/api.js"></script>
+  <script src="/web/shared/js/shell.js"></script>
+  <script>
+    (async function () {
+      const { content } = await Shell.mount({ role: "owner", active: "plans", title: "Plans" });
+      const h = Shell.h;
+
+      content.innerHTML = `
+        <div class="page-head">
+          <div>
+            <h2 class="greeting">Membership plans</h2>
+            <p class="lead">The plans you sell. You assign them to members on the Members page.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="new-plan">New plan</button>
+        </div>
+        <div id="notice" hidden></div>
+        <section class="panel" aria-label="Plans"><div class="table-wrap" id="plans"></div></section>
+
+        <dialog id="plan-dialog" aria-labelledby="dialog-title">
+          <div class="dialog-head">
+            <h2 id="dialog-title">New plan</h2>
+            <button type="button" class="btn btn-small" id="dialog-close" aria-label="Close">Close</button>
+          </div>
+          <form id="plan-form" class="dialog-body" novalidate>
+            <label for="f-name">Name</label>
+            <input id="f-name" maxlength="80" autocomplete="off" required>
+            <label for="f-desc">Description (optional)</label>
+            <input id="f-desc" maxlength="255" autocomplete="off">
+            <div class="field-row">
+              <div><label for="f-days">Length in days</label><input id="f-days" type="number" min="1" max="1095" step="1" required></div>
+              <div><label for="f-price">Price (rupees)</label><input id="f-price" type="number" min="0" max="1000000" step="1" required></div>
+            </div>
+            <p class="help">Changing a plan later does not change memberships already sold.</p>
+            <p class="form-error" id="form-error" role="alert" hidden></p>
+            <div class="dialog-foot">
+              <button type="button" class="btn" id="cancel-btn">Cancel</button>
+              <button type="submit" class="btn btn-primary" id="save-btn">Save plan</button>
+            </div>
+          </form>
+        </dialog>`;
+
+      const dialog = document.getElementById("plan-dialog");
+      const form = document.getElementById("plan-form");
+      const formError = document.getElementById("form-error");
+      const field = (id) => document.getElementById(id);
+      let plans = [];
+      let editingId = null;
+
+      function notice(message, retry) {
+        const box = document.getElementById("notice");
+        box.className = "notice";
+        box.hidden = !message;
+        box.textContent = message ? message + " " : "";
+        if (message && retry) box.append(h("button", { type: "button", text: "Try again", onclick: retry }));
+      }
+
+      function render() {
+        const holder = document.getElementById("plans");
+        holder.textContent = "";
+        if (!plans.length) {
+          holder.append(h("p", { class: "empty", text: "No plans yet. Create your first plan to start enrolling members." }));
+          return;
+        }
+        const head = h("tr", {}, ...["Plan", "Length", "Price", "Status", ""].map((label, i) =>
+          h("th", { scope: "col", class: i === 2 ? "num" : null, text: label })));
+        const rows = plans.map((p) => h("tr", {},
+          h("td", {}, h("strong", { text: p.name }), p.description ? h("span", { class: "cell-sub", text: p.description }) : null),
+          h("td", { text: p.duration_days + (p.duration_days === 1 ? " day" : " days") }),
+          h("td", { class: "num", text: Shell.money(p.price) }),
+          h("td", {}, h("span", { class: "badge " + (p.is_active ? "badge-active" : "badge-inactive"), text: p.is_active ? "Active" : "Inactive" })),
+          h("td", {}, h("div", { class: "actions" },
+            h("button", { type: "button", class: "btn btn-small", text: "Edit", "aria-label": "Edit " + p.name, onclick: () => openDialog(p) }),
+            h("button", { type: "button", class: "btn btn-small", text: p.is_active ? "Deactivate" : "Activate",
+              "aria-label": (p.is_active ? "Deactivate " : "Activate ") + p.name, onclick: () => toggle(p) })))));
+        holder.append(h("table", { class: "table" }, h("thead", {}, head), h("tbody", {}, rows)));
+      }
+
+      async function load() {
+        notice("");
+        try {
+          plans = await API.request("/owner/plans");
+          render();
+        } catch (err) {
+          notice(err instanceof TypeError ? "Cannot reach the server." : "Could not load your plans.", load);
+        }
+      }
+
+      function openDialog(plan) {
+        editingId = plan ? plan.id : null;
+        document.getElementById("dialog-title").textContent = plan ? "Edit plan" : "New plan";
+        field("f-name").value = plan ? plan.name : "";
+        field("f-desc").value = plan ? plan.description : "";
+        field("f-days").value = plan ? plan.duration_days : "";
+        field("f-price").value = plan ? plan.price : "";
+        formError.hidden = true;
+        dialog.showModal();
+        field("f-name").focus();
+      }
+
+      async function toggle(plan) {
+        try {
+          await API.request("/owner/plans/" + plan.id, {
+            method: "PATCH", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ is_active: !plan.is_active }),
+          });
+          load();
+        } catch (err) { notice(err.message); }
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        formError.hidden = true;
+        const body = {
+          name: field("f-name").value.trim(),
+          description: field("f-desc").value.trim(),
+          duration_days: Number(field("f-days").value),
+          price: Number(field("f-price").value),
+        };
+        if (!body.name || !field("f-days").value || field("f-price").value === "") {
+          formError.textContent = "Fill in the name, length and price.";
+          formError.hidden = false;
+          return;
+        }
+        const save = field("save-btn");
+        save.disabled = true;
+        try {
+          await API.request(editingId ? "/owner/plans/" + editingId : "/owner/plans", {
+            method: editingId ? "PATCH" : "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          dialog.close();
+          load();
+        } catch (err) {
+          formError.textContent = err instanceof TypeError ? "Cannot reach the server." : err.message;
+          formError.hidden = false;
+        } finally {
+          save.disabled = false;
+        }
+      });
+
+      document.getElementById("new-plan").addEventListener("click", () => openDialog(null));
+      field("dialog-close").addEventListener("click", () => dialog.close());
+      field("cancel-btn").addEventListener("click", () => dialog.close());
+      load();
+    })();
+  </script>
+</body>
+</html>

@@ -6,7 +6,7 @@
   <title>MuscleMate | Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,700..900\&family=Work+Sans:wght@400;500;600;700\&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/web/shared/css/style.css">
   <link rel="stylesheet" href="/web/shared/css/app.css">
 </head>
@@ -18,11 +18,46 @@
   <script>
     (async function () {
       const { user, content } = await Shell.mount({ role: "trainer", active: "dashboard", title: "Dashboard" });
+      const h = Shell.h;
       content.innerHTML = `
-        <h2 class="greeting" id="greeting"></h2>
-        <p class="lead">This is where you will see your clients' progress, classes and notes.</p>
-        <section class="panel"><p class="empty">Nothing here yet. The sections in the menu marked "Soon" are coming next.</p></section>`;
-      document.getElementById("greeting").textContent = Shell.greeting() + ", " + user.name.split(" ")[0];
+        <div class="page-head"><div><p class="section-kicker">COACHING OVERVIEW</p><h2 class="greeting" id="greeting"></h2><p class="lead">Your assigned clients and their current membership status.</p></div><a class="btn btn-primary" href="/web/trainer/clients.html">View all clients</a></div>
+        <div id="notice" hidden></div>
+        <section class="stats trainer-stats" aria-label="Trainer summary">
+          <div class="stat"><p class="stat-label">My clients</p><p class="stat-value" id="client-count">…</p><p class="stat-note">Members assigned to you</p></div>
+          <div class="stat"><p class="stat-label">Active memberships</p><p class="stat-value" id="active-count">…</p><p class="stat-note">Clients covered today</p></div>
+        </section>
+        <section class="panel trainer-dashboard-panel"><div class="panel-heading"><div><p class="section-kicker">YOUR ROSTER</p><h2>Client overview</h2></div><a class="btn btn-small" href="/web/trainer/clients.html">All clients</a></div><div class="table-wrap" id="client-preview"></div></section>`;
+
+      document.getElementById("greeting").textContent = Shell.greeting() + ", " + user.name.split(" ")[0] + ".";
+      const el = (id) => document.getElementById(id);
+      const labels = { active: "Active", upcoming: "Starting soon", expired: "Expired", none: "No membership" };
+
+      async function load() {
+        try {
+          const data = await API.request("/trainer/clients");
+          el("client-count").textContent = data.client_count;
+          el("active-count").textContent = data.active_memberships;
+          const holder = el("client-preview");
+          holder.textContent = "";
+          if (!data.clients.length) {
+            holder.append(h("p", { class: "empty", text: "No members have selected you yet. Your roster will appear here." }));
+            return;
+          }
+          const head = h("tr", {}, ...["Client", "Membership", "Plan", "Ends"].map((label) => h("th", { scope: "col", text: label })));
+          const rows = data.clients.slice(0, 5).map((client) => h("tr", {},
+            h("td", {}, h("strong", { text: client.name }), h("span", { class: "cell-sub", text: client.email })),
+            h("td", {}, h("span", { class: "badge badge-" + client.membership_status, text: labels[client.membership_status] || client.membership_status })),
+            h("td", { text: client.plan_name || "—" }),
+            h("td", { text: client.ends_on ? Shell.formatDay(client.ends_on) : "—" })));
+          holder.append(h("table", { class: "table" }, h("thead", {}, head), h("tbody", {}, rows)));
+        } catch (err) {
+          const box = el("notice");
+          box.className = "notice";
+          box.hidden = false;
+          box.textContent = err instanceof TypeError ? "Cannot reach the server." : "Could not load your trainer dashboard.";
+        }
+      }
+      load();
     })();
   </script>
 </body>

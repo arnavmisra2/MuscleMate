@@ -4,24 +4,25 @@
 const NAV = {
   owner: [
     { key: "dashboard", label: "Dashboard", href: "/web/owner/dashboard.html" },
-    { key: "members", label: "Members" },
-    { key: "trainers", label: "Trainers" },
-    { key: "plans", label: "Plans" },
-    { key: "payments", label: "Payments" },
-    { key: "attendance", label: "Attendance" },
-    { key: "classes", label: "Classes" },
+    { key: "members", label: "Members", href: "/web/owner/members.html" },
+    { key: "trainers", label: "Trainers", href: "/web/owner/trainers.html" },
+    { key: "plans", label: "Plans", href: "/web/owner/plans.html" },
+    { key: "payments", label: "Payments", href: "/web/owner/payments.html" },
+    { key: "attendance", label: "Attendance", href: "/web/owner/attendance.html" },
+    { key: "classes", label: "Classes", href: "/web/owner/classes.html" },
     { key: "analytics", label: "Analytics" },
   ],
   trainer: [
     { key: "dashboard", label: "Dashboard", href: "/web/trainer/dashboard.html" },
-    { key: "clients", label: "My clients" },
+    { key: "clients", label: "My clients", href: "/web/trainer/clients.html" },
     { key: "classes", label: "Classes" },
   ],
   client: [
     { key: "dashboard", label: "Dashboard", href: "/web/client/dashboard.html" },
-    { key: "membership", label: "Membership" },
-    { key: "qr", label: "My QR code" },
-    { key: "classes", label: "Classes" },
+    { key: "membership", label: "Membership", href: "/web/client/membership.html" },
+    { key: "qr", label: "My QR code", href: "/web/client/qr.html" },
+    { key: "classes", label: "Classes", href: "/web/client/classes.html" },
+    { key: "trainer", label: "My trainer", href: "/web/client/trainer.html" },
     { key: "workouts", label: "Workouts" },
     { key: "progress", label: "Progress" },
     { key: "nutrition", label: "Nutrition" },
@@ -40,6 +41,30 @@ const Shell = {
 
   formatDate(value) {
     return this.parseUtc(value).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  },
+
+  // "2026-12-23" (a calendar day, no time) -> "23 Dec 2026"
+  formatDay(value) {
+    const [y, m, d] = value.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  },
+
+  money(amount) {
+    return new Intl.NumberFormat(undefined, { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(amount);
+  },
+
+  // Safe element builder: strings become text, never HTML.
+  h(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (value === null || value === undefined || value === false) continue;
+      if (key === "text") node.textContent = value;
+      else if (key === "class") node.className = value;
+      else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+      else node.setAttribute(key, value === true ? "" : value);
+    }
+    children.flat().forEach((child) => { if (child !== null && child !== undefined) node.append(child); });
+    return node;
   },
 
   greeting() {

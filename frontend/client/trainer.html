@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuscleMate | My trainer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/app.css">
+</head>
+<body>
+  <div id="app-root"></div>
+  <script src="/web/shared/js/api.js"></script>
+  <script src="/web/shared/js/shell.js"></script>
+  <script>
+    (async function () {
+      const { content } = await Shell.mount({ role: "client", active: "trainer", title: "My trainer" });
+      const h = Shell.h;
+      content.innerHTML = `
+        <div class="page-head"><div><h2 class="greeting">My trainer</h2><p class="lead">Choose a coach from your gym's trainer team.</p></div></div>
+        <div id="notice" hidden></div>
+        <section class="trainer-choice-card">
+          <div class="trainer-choice-copy"><p class="section-kicker">YOUR COACH</p><h2 id="current-trainer">No trainer selected</h2><p id="current-trainer-email">Choose someone below to get connected.</p></div>
+          <div class="trainer-choice-form"><label for="trainer-select">Choose a trainer</label><select id="trainer-select"></select><div class="trainer-choice-actions"><button type="button" class="btn btn-primary" id="save-trainer">Save trainer</button><button type="button" class="btn" id="remove-trainer" hidden>Remove selection</button></div></div>
+        </section>`;
+
+      const el = (id) => document.getElementById(id);
+      let currentId = null;
+
+      function showNotice(message, kind = "info") {
+        const box = el("notice");
+        box.className = "notice class-notice class-notice-" + kind;
+        box.hidden = !message;
+        box.textContent = message || "";
+      }
+
+      function render(data) {
+        const select = el("trainer-select");
+        select.textContent = "";
+        select.append(h("option", { value: "", text: data.trainers.length ? "Choose a trainer" : "No trainers available", disabled: true }));
+        data.trainers.forEach((trainer) => select.append(h("option", { value: trainer.id, text: trainer.name })));
+        currentId = data.current ? data.current.id : null;
+        if (data.current) {
+          el("current-trainer").textContent = data.current.name;
+          el("current-trainer-email").textContent = data.current.email;
+          select.value = String(data.current.id);
+          el("remove-trainer").hidden = false;
+        } else {
+          el("current-trainer").textContent = "No trainer selected";
+          el("current-trainer-email").textContent = data.trainers.length ? "Choose a coach to connect with." : "Your gym has not added any trainers yet.";
+          select.value = "";
+          el("remove-trainer").hidden = true;
+        }
+        el("save-trainer").disabled = !data.trainers.length;
+        select.disabled = !data.trainers.length;
+      }
+
+      async function load() {
+        try {
+          render(await API.request("/client/trainer"));
+        } catch (err) {
+          showNotice(err instanceof TypeError ? "Cannot reach the server." : "Could not load the trainer list.", "error");
+        }
+      }
+
+      el("save-trainer").addEventListener("click", async () => {
+        const trainerId = Number(el("trainer-select").value);
+        if (!trainerId) {
+          showNotice("Choose a trainer first.", "error");
+          return;
+        }
+        try {
+          const result = await API.request("/client/trainer", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ trainer_id: trainerId }),
+          });
+          showNotice(result.current.id === currentId ? "Trainer selection saved." : "Trainer selected.", "success");
+          await load();
+        } catch (err) {
+          showNotice(err.message || "Could not select this trainer.", "error");
+        }
+      });
+
+      el("remove-trainer").addEventListener("click", async () => {
+        try {
+          const result = await API.request("/client/trainer", { method: "DELETE" });
+          showNotice(result.message, "success");
+          await load();
+        } catch (err) {
+          showNotice(err.message || "Could not remove your trainer.", "error");
+        }
+      });
+
+      await load();
+    })();
+  </script>
+</body>
+</html>

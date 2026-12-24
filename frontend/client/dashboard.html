@@ -6,23 +6,229 @@
   <title>MuscleMate | Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,700..900\&family=Work+Sans:wght@400;500;600;700\&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/web/shared/css/style.css">
   <link rel="stylesheet" href="/web/shared/css/app.css">
 </head>
 <body>
   <div id="app-root"></div>
-
   <script src="/web/shared/js/api.js"></script>
   <script src="/web/shared/js/shell.js"></script>
   <script>
     (async function () {
       const { user, content } = await Shell.mount({ role: "client", active: "dashboard", title: "Dashboard" });
+      const h = Shell.h;
       content.innerHTML = `
-        <h2 class="greeting" id="greeting"></h2>
-        <p class="lead">This is where you will see your membership, workouts, progress and meals.</p>
-        <section class="panel"><p class="empty">Nothing here yet. The sections in the menu marked "Soon" are coming next.</p></section>`;
-      document.getElementById("greeting").textContent = Shell.greeting() + ", " + user.name.split(" ")[0];
+        <div class="page-head client-welcome">
+          <div>
+            <p class="section-kicker">YOUR TRAINING / MEMBER HOME</p>
+            <h2 class="greeting" id="greeting"></h2>
+            <p class="lead">Your membership, today's plan, and your gym visits.</p>
+          </div>
+          <a class="btn btn-primary" href="/web/client/membership.html">My membership</a>
+        </div>
+        <div id="notice" hidden></div>
+
+        <section class="client-membership-hero" aria-labelledby="current-plan">
+          <div class="client-membership-copy">
+            <p class="section-kicker">CURRENT MEMBERSHIP</p>
+            <h2 id="current-plan">Loading membership…</h2>
+            <p class="client-date-range" id="membership-dates"></p>
+          </div>
+          <div class="client-membership-metrics">
+            <div class="client-metric"><span>Plan status</span><strong id="membership-status">—</strong></div>
+            <div class="client-metric"><span>Days remaining</span><strong id="days-remaining">—</strong></div>
+          </div>
+        </section>
+
+        <div class="panel-heading client-section-heading">
+          <div>
+            <p class="section-kicker" id="today-label">TODAY</p>
+            <h2 id="meal-heading">Today's meal plan</h2>
+            <p class="meal-day" id="meal-day"></p>
+          </div>
+          <span class="meal-sample-tag">Sample menu</span>
+        </div>
+        <section class="meal-plan-card" aria-label="Today's sample meal plan">
+          <div class="meal-plan-list" id="meal-plan-list"></div>
+          <p class="meal-plan-note">Example menu only. Ask your coach to adjust ingredients and portions for you.</p>
+        </section>
+
+        <section class="panel attendance-month-panel" aria-labelledby="attendance-heading">
+          <div class="panel-heading">
+            <div><p class="section-kicker">YOUR VISITS</p><h2 id="attendance-heading">Monthly attendance</h2></div>
+            <div class="calendar-controls">
+              <button type="button" class="btn btn-small" id="month-prev" aria-label="Previous month">‹</button>
+              <strong id="calendar-month">Loading…</strong>
+              <button type="button" class="btn btn-small" id="month-next" aria-label="Next month">›</button>
+            </div>
+          </div>
+          <p class="calendar-summary" id="attendance-summary" aria-live="polite">Loading your attendance…</p>
+          <div class="calendar-weekdays" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+          <div class="attendance-calendar" id="attendance-calendar" role="grid" aria-label="Monthly attendance calendar"></div>
+          <div class="calendar-legend"><span class="calendar-legend-dot" aria-hidden="true"></span>Checked in</div>
+        </section>`;
+
+      const el = (id) => document.getElementById(id);
+      el("greeting").textContent = Shell.greeting() + ", " + user.name.split(" ")[0] + ".";
+      const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      let todayKey = "";
+      let selectedMonth = "";
+
+      const mealPlans = {
+        Monday: [
+          ["Breakfast", "Oats with milk, fruit, and eggs or tofu scramble"],
+          ["Lunch", "Chicken or paneer, rice, and mixed vegetables"],
+          ["Snack", "Yogurt or soy yogurt with a banana"],
+          ["Dinner", "Dal, roti, and grilled vegetables with a protein choice"],
+        ],
+        Tuesday: [
+          ["Breakfast", "Greek yogurt or soy yogurt, muesli, and berries"],
+          ["Lunch", "Chicken or paneer wrap with salad"],
+          ["Snack", "Fruit with roasted chickpeas"],
+          ["Dinner", "Tofu or fish, potatoes, and greens"],
+        ],
+        Wednesday: [
+          ["Breakfast", "Eggs or tofu with whole-grain toast and fruit"],
+          ["Lunch", "Chicken or lentils, rice, and vegetables"],
+          ["Snack", "Cottage cheese or soy yogurt with fruit"],
+          ["Dinner", "Paneer or tofu curry with roti"],
+        ],
+        Thursday: [
+          ["Breakfast", "Overnight oats with milk, nuts, and fruit"],
+          ["Lunch", "Paneer or chicken bowl with rice and vegetables"],
+          ["Snack", "Banana with peanut butter"],
+          ["Dinner", "Lentil soup, roti, and a side salad"],
+        ],
+        Friday: [
+          ["Breakfast", "Besan chilla with yogurt and fruit"],
+          ["Lunch", "Chicken or tofu with potatoes and vegetables"],
+          ["Snack", "Milk or soy milk with a handful of nuts"],
+          ["Dinner", "Paneer or beans with rice and greens"],
+        ],
+        Saturday: [
+          ["Breakfast", "Omelette or tofu scramble with toast"],
+          ["Lunch", "Chicken or chickpea curry with rice"],
+          ["Snack", "Yogurt with fruit"],
+          ["Dinner", "Grilled paneer or fish with vegetables"],
+        ],
+        Sunday: [
+          ["Breakfast", "Porridge with fruit and eggs or tofu"],
+          ["Lunch", "Paneer or chicken with roti and vegetables"],
+          ["Snack", "Roasted chickpeas and fruit"],
+          ["Dinner", "Dal, rice, and mixed vegetables"],
+        ],
+      };
+
+      function showError(message) {
+        const box = el("notice");
+        box.className = "notice";
+        box.hidden = false;
+        box.textContent = box.textContent ? box.textContent + " " + message : message;
+      }
+
+      function parseDay(value) {
+        const [year, month, day] = value.split("-").map(Number);
+        return new Date(year, month - 1, day);
+      }
+
+      function renderMembership(data) {
+        const current = data.current;
+        todayKey = data.today;
+        if (!current) {
+          el("current-plan").textContent = "No membership yet";
+          el("membership-dates").textContent = "Your gym team will add your plan here.";
+          el("membership-status").textContent = "No plan";
+          el("days-remaining").textContent = "—";
+        } else {
+          const labels = { active: "Active", upcoming: "Starting soon", expired: "Expired", cancelled: "Cancelled" };
+          el("current-plan").textContent = current.plan_name;
+          el("membership-dates").textContent = Shell.formatDay(current.start_date) + " – " + Shell.formatDay(current.end_date);
+          el("membership-status").textContent = labels[current.status] || current.status;
+          el("membership-status").className = "badge badge-" + current.status;
+          el("days-remaining").textContent = current.days_remaining === null ? (current.status === "upcoming" ? "Starts soon" : "—") : current.days_remaining + (current.days_remaining === 1 ? " day" : " days");
+        }
+        const day = parseDay(todayKey);
+        const weekday = dayNames[day.getDay()];
+        el("today-label").textContent = "TODAY · " + weekday.toUpperCase();
+        el("meal-heading").textContent = weekday + " meal plan";
+        el("meal-day").textContent = Shell.formatDay(todayKey);
+        renderMeals(weekday);
+      }
+
+      function renderMeals(weekday) {
+        const holder = el("meal-plan-list");
+        holder.textContent = "";
+        (mealPlans[weekday] || []).forEach(([meal, description]) => {
+          holder.append(h("article", { class: "meal-plan-item" },
+            h("span", { class: "meal-plan-label", text: meal }),
+            h("p", { text: description })));
+        });
+      }
+
+      function renderCalendar(data) {
+        selectedMonth = data.month;
+        const [year, month] = data.month.split("-").map(Number);
+        const first = new Date(year, month - 1, 1);
+        const firstMondayIndex = (first.getDay() + 6) % 7;
+        const daysInMonth = new Date(year, month, 0).getDate();
+        const attended = new Set(data.attended_days);
+        const holder = el("attendance-calendar");
+        holder.textContent = "";
+        el("calendar-month").textContent = first.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+        el("attendance-summary").textContent = data.total_checkins + (data.total_checkins === 1 ? " visit recorded this month" : " visits recorded this month");
+
+        for (let i = 0; i < firstMondayIndex; i += 1) {
+          holder.append(h("span", { class: "calendar-empty", "aria-hidden": "true" }));
+        }
+        for (let day = 1; day <= daysInMonth; day += 1) {
+          const key = year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+          const hasAttendance = attended.has(key);
+          const isToday = key === todayKey;
+          const classes = ["calendar-day", hasAttendance ? "attended" : "", isToday ? "today" : ""].filter(Boolean).join(" ");
+          const label = Shell.formatDay(key) + (hasAttendance ? ", checked in" : "") + (isToday ? ", today" : "");
+          const cell = h("div", { class: classes, role: "gridcell", "aria-label": label });
+          cell.append(h("span", { class: "calendar-day-number", text: String(day) }));
+          if (hasAttendance) cell.append(h("span", { class: "calendar-day-mark", "aria-hidden": "true" }));
+          holder.append(cell);
+        }
+      }
+
+      async function loadAttendance(monthKey) {
+        const suffix = monthKey ? "?year=" + monthKey.slice(0, 4) + "&month=" + Number(monthKey.slice(5, 7)) : "";
+        try {
+          renderCalendar(await API.request("/client/attendance" + suffix));
+        } catch (err) {
+          showError(err instanceof TypeError ? "Cannot reach the server." : "Could not load your attendance calendar.");
+        }
+      }
+
+      function moveMonth(amount) {
+        if (!selectedMonth) return;
+        const [year, month] = selectedMonth.split("-").map(Number);
+        const next = new Date(year, month - 1 + amount, 1);
+        loadAttendance(next.getFullYear() + "-" + String(next.getMonth() + 1).padStart(2, "0"));
+      }
+
+      el("month-prev").addEventListener("click", () => moveMonth(-1));
+      el("month-next").addEventListener("click", () => moveMonth(1));
+
+      const membershipRequest = API.request("/client/membership");
+      const attendanceRequest = API.request("/client/attendance");
+      const [membershipResult, attendanceResult] = await Promise.allSettled([membershipRequest, attendanceRequest]);
+      if (membershipResult.status === "fulfilled") renderMembership(membershipResult.value);
+      else showError(membershipResult.reason instanceof TypeError ? "Cannot reach the server." : "Could not load your membership.");
+      if (!todayKey) {
+        const localToday = new Date();
+        todayKey = localToday.getFullYear() + "-" + String(localToday.getMonth() + 1).padStart(2, "0") + "-" + String(localToday.getDate()).padStart(2, "0");
+      }
+      if (attendanceResult.status === "fulfilled") renderCalendar(attendanceResult.value);
+      else showError(attendanceResult.reason instanceof TypeError ? "Cannot reach the server." : "Could not load your attendance calendar.");
+    })();
+  </script>
+</body>
+</html>
+      }
     })();
   </script>
 </body>

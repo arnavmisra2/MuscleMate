@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuscleMate | Classes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/app.css">
+</head>
+<body>
+  <div id="app-root"></div>
+  <script src="/web/shared/js/api.js"></script>
+  <script src="/web/shared/js/shell.js"></script>
+  <script>
+    (async function () {
+      const { content } = await Shell.mount({ role: "owner", active: "classes", title: "Classes" });
+      const h = Shell.h;
+      content.innerHTML = `
+        <div class="page-head"><div><h2 class="greeting">Class schedule</h2><p class="lead">Create sessions, manage capacity, and see who is booked or waiting.</p></div></div>
+        <div id="notice" hidden></div>
+        <section class="panel class-schedule-panel">
+          <div class="panel-heading"><div><p class="section-kicker">NEW SESSION</p><h2>Schedule a class</h2></div></div>
+          <form id="class-form" class="class-form">
+            <div class="class-form-grid">
+              <div class="class-form-wide"><label for="class-title">Class name</label><input id="class-title" type="text" maxlength="100" placeholder="Strength circuit" required></div>
+              <div><label for="class-start">Date and time</label><input id="class-start" type="datetime-local" step="900" required></div>
+              <div><label for="class-duration">Duration</label><select id="class-duration"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option><option value="120">120 minutes</option></select></div>
+              <div><label for="class-capacity">Capacity</label><input id="class-capacity" type="number" min="1" max="100" value="12" required></div>
+              <div><label for="class-location">Location</label><input id="class-location" type="text" maxlength="100" value="Main studio" required></div>
+              <div class="class-form-wide"><label for="class-description">Description</label><textarea id="class-description" maxlength="500" rows="2" placeholder="What members should expect"></textarea></div>
+            </div>
+            <p class="form-error" id="class-error" role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary" id="save-class">Add to schedule</button>
+          </form>
+        </section>
+        <div class="panel-heading class-list-heading"><div><p class="section-kicker">GYM SCHEDULE</p><h2>Classes and waitlists</h2></div><span class="count" id="class-count"></span></div>
+        <section class="panel"><div class="table-wrap" id="class-list"></div></section>
+        <dialog id="roster-dialog" aria-labelledby="roster-title">
+          <div class="dialog-head"><h2 id="roster-title">Class roster</h2><button type="button" class="btn btn-small" id="close-roster">Close</button></div>
+          <div class="dialog-body"><p id="roster-summary" class="help"></p><div class="table-wrap" id="roster-list"></div></div>
+        </dialog>`;
+
+      const el = (id) => document.getElementById(id);
+      const dialog = el("roster-dialog");
+      const now = new Date();
+      const localInput = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      el("class-start").min = localInput;
+
+      function showNotice(message, kind = "info") {
+        const box = el("notice");
+        box.className = "notice class-notice class-notice-" + kind;
+        box.hidden = !message;
+        box.textContent = message || "";
+      }
+
+      function formatStart(value) {
+        return new Date(value).toLocaleString(undefined, {
+          weekday: "short", day: "numeric", month: "short", year: "numeric",
+          hour: "numeric", minute: "2-digit",
+        });
+      }
+
+      function render(items) {
+        el("class-count").textContent = items.length + (items.length === 1 ? " class" : " classes");
+        const holder = el("class-list");
+        holder.textContent = "";
+        if (!items.length) {
+          holder.append(h("p", { class: "empty", text: "No classes scheduled yet. Add the first session above." }));
+          return;
+        }
+        const head = h("tr", {}, ...["Date and time", "Class", "Capacity", "Waitlist", "Status", "Actions"].map((label) => h("th", { scope: "col", text: label })));
+        const rows = items.map((item) => {
+          const past = new Date(item.starts_at) < new Date() && item.status === "scheduled";
+          const state = item.status === "cancelled" ? "Cancelled" : past ? "Completed" : "Scheduled";
+          return h("tr", {},
+            h("td", { text: formatStart(item.starts_at) }),
+            h("td", {}, h("strong", { text: item.title }), h("span", { class: "cell-sub", text: item.location + " · " + item.duration_minutes + " min" })),
+            h("td", { text: item.booked_count + " / " + item.capacity }),
+            h("td", { text: String(item.waitlist_count) }),
+            h("td", {}, h("span", { class: "class-pill " + (item.status === "cancelled" ? "class-pill-cancelled" : past ? "class-pill-muted" : "class-pill-booked"), text: state })),
+            h("td", {}, h("div", { class: "actions" },
+              h("button", { type: "button", class: "btn btn-small", text: "Roster", onclick: () => showRoster(item.id) }),
+              item.status === "scheduled" && !past ? h("button", { type: "button", class: "btn btn-small btn-danger", text: "Cancel", onclick: () => cancelClass(item) }) : null)));
+        });
+        holder.append(h("table", { class: "table" }, h("thead", {}, head), h("tbody", {}, rows)));
+      }
+
+      async function load() {
+        try {
+          const data = await API.request("/owner/classes");
+          render(data.items);
+        } catch (err) {
+          showNotice(err instanceof TypeError ? "Cannot reach the server." : "Could not load the class schedule.", "error");
+        }
+      }
+
+      async function cancelClass(item) {
+        if (!window.confirm("Cancel “" + item.title + "”? All bookings and waitlist places will be cleared.")) return;
+        try {
+          const result = await API.request("/owner/classes/" + item.id + "/cancel", { method: "POST" });
+          showNotice(result.message, "success");
+          await load();
+        } catch (err) {
+          showNotice(err.message || "Could not cancel this class.", "error");
+        }
+      }
+
+      async function showRoster(classId) {
+        try {
+          const data = await API.request("/owner/classes/" + classId);
+          el("roster-title").textContent = data.gym_class.title + " roster";
+          el("roster-summary").textContent = data.gym_class.booked_count + " booked · " + data.gym_class.waitlist_count + " on waitlist";
+          const holder = el("roster-list");
+          holder.textContent = "";
+          if (!data.members.length) {
+            holder.append(h("p", { class: "empty", text: "No active bookings or waitlist entries." }));
+          } else {
+            const head = h("tr", {}, ...["Member", "Email", "Status"].map((label) => h("th", { scope: "col", text: label })));
+            const rows = data.members.map((member) => h("tr", {},
+              h("td", { text: member.name }),
+              h("td", { text: member.email }),
+              h("td", { text: member.status === "waitlisted" ? "Waitlist #" + member.waitlist_position : "Booked" })));
+            holder.append(h("table", { class: "table" }, h("thead", {}, head), h("tbody", {}, rows)));
+          }
+          dialog.showModal();
+        } catch (err) {
+          showNotice(err.message || "Could not load the class roster.", "error");
+        }
+      }
+
+      el("close-roster").addEventListener("click", () => dialog.close());
+      dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+      el("class-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const save = el("save-class");
+        const error = el("class-error");
+        error.hidden = true;
+        save.disabled = true;
+        try {
+          await API.request("/owner/classes", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              title: el("class-title").value.trim(),
+              description: el("class-description").value.trim(),
+              starts_at: el("class-start").value,
+              duration_minutes: Number(el("class-duration").value),
+              capacity: Number(el("class-capacity").value),
+              location: el("class-location").value.trim(),
+            }),
+          });
+          el("class-form").reset();
+          el("class-duration").value = "60";
+          el("class-capacity").value = "12";
+          el("class-location").value = "Main studio";
+          showNotice("Class added to the schedule.", "success");
+          await load();
+        } catch (err) {
+          error.textContent = err.message || "Could not schedule this class.";
+          error.hidden = false;
+        } finally {
+          save.disabled = false;
+        }
+      });
+
+      await load();
+    })();
+  </script>
+</body>
+</html>

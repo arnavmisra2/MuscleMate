@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuscleMate | Trainers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/app.css">
+</head>
+<body>
+  <div id="app-root"></div>
+  <script src="/web/shared/js/api.js"></script>
+  <script src="/web/shared/js/shell.js"></script>
+  <script>
+    (async function () {
+      const { content } = await Shell.mount({ role: "owner", active: "trainers", title: "Trainers" });
+      const h = Shell.h;
+      content.innerHTML = `
+        <div class="page-head"><div><h2 class="greeting">Trainer team</h2><p class="lead">Add trainer accounts and see how many members have selected each coach.</p></div></div>
+        <div id="notice" hidden></div>
+        <section class="panel trainer-create-panel">
+          <div class="panel-heading"><div><p class="section-kicker">ADD TO YOUR TEAM</p><h2>Create trainer account</h2></div></div>
+          <form id="trainer-form" class="trainer-form">
+            <div class="trainer-form-grid">
+              <div><label for="trainer-name">Trainer name</label><input id="trainer-name" type="text" minlength="2" maxlength="100" required></div>
+              <div><label for="trainer-email">Email</label><input id="trainer-email" type="email" autocomplete="email" required></div>
+              <div><label for="trainer-password">Trainer login password</label><input id="trainer-password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></div>
+            </div>
+            <p class="help">Share these sign-in details securely with the trainer. Public sign-up still creates member accounts only.</p>
+            <p class="form-error" id="trainer-error" role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary" id="create-trainer">Add trainer</button>
+          </form>
+        </section>
+        <div class="panel-heading trainer-list-heading"><div><p class="section-kicker">COACHING TEAM</p><h2>Trainers</h2></div><span class="count" id="trainer-count"></span></div>
+        <section class="panel"><div class="table-wrap" id="trainer-list"></div></section>`;
+
+      const el = (id) => document.getElementById(id);
+
+      function showNotice(message, kind = "info") {
+        const box = el("notice");
+        box.className = "notice class-notice class-notice-" + kind;
+        box.hidden = !message;
+        box.textContent = message || "";
+      }
+
+      function render(items) {
+        el("trainer-count").textContent = items.length + (items.length === 1 ? " trainer" : " trainers");
+        const holder = el("trainer-list");
+        holder.textContent = "";
+        if (!items.length) {
+          holder.append(h("p", { class: "empty", text: "No trainers added yet." }));
+          return;
+        }
+        const head = h("tr", {}, ...["Trainer", "Email", "Members", "Joined"].map((label) => h("th", { scope: "col", text: label })));
+        const rows = items.map((trainer) => h("tr", {},
+          h("td", {}, h("strong", { text: trainer.name })),
+          h("td", { text: trainer.email }),
+          h("td", { text: String(trainer.client_count) }),
+          h("td", { text: Shell.formatDate(trainer.created_at) })));
+        holder.append(h("table", { class: "table" }, h("thead", {}, head), h("tbody", {}, rows)));
+      }
+
+      async function load() {
+        try {
+          const data = await API.request("/owner/trainers");
+          render(data.items);
+        } catch (err) {
+          showNotice(err instanceof TypeError ? "Cannot reach the server." : "Could not load trainers.", "error");
+        }
+      }
+
+      el("trainer-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const button = el("create-trainer");
+        const error = el("trainer-error");
+        error.hidden = true;
+        button.disabled = true;
+        try {
+          await API.request("/owner/trainers", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: el("trainer-name").value.trim(),
+              email: el("trainer-email").value.trim(),
+              password: el("trainer-password").value,
+            }),
+          });
+          el("trainer-form").reset();
+          showNotice("Trainer account created.", "success");
+          await load();
+        } catch (err) {
+          error.textContent = err.message || "Could not create this trainer account.";
+          error.hidden = false;
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      await load();
+    })();
+  </script>
+</body>
+</html>

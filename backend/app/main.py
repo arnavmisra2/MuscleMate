@@ -4,6 +4,18 @@ from fastapi import Depends, FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
 from app.routers.owner import dashboard as owner_dashboard
+from app.routers.owner import members as owner_members
+from app.routers.owner import payments as owner_payments
+from app.routers.owner import plans as owner_plans
+from app.routers.owner import attendance as owner_attendance
+from app.routers.owner import classes as owner_classes
+from app.routers.owner import trainers as owner_trainers
+from app.routers.client import membership as client_membership
+from app.routers.client import qr as client_qr
+from app.routers.client import attendance as client_attendance
+from app.routers.client import classes as client_classes
+from app.routers.client import trainer as client_trainer
+from app.routers.trainer import clients as trainer_clients
 from app import models  # noqa: F401
 from app.core.deps import require_role
 from app.database import Base, engine
@@ -16,6 +28,18 @@ Base.metadata.create_all(bind=engine)
 app = FastAPI(title="MuscleMate")
 app.include_router(auth.router)
 app.include_router(owner_dashboard.router)
+app.include_router(owner_members.router)
+app.include_router(owner_payments.router)
+app.include_router(owner_plans.router)
+app.include_router(client_membership.router)
+app.include_router(client_qr.router)
+app.include_router(client_attendance.router)
+app.include_router(owner_attendance.router)
+app.include_router(owner_classes.router)
+app.include_router(client_classes.router)
+app.include_router(owner_trainers.router)
+app.include_router(client_trainer.router)
+app.include_router(trainer_clients.router)
 
 # Serve the frontend folder at /web
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"

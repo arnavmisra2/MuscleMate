@@ -6,7 +6,7 @@
   <title>MuscleMate | Dashboard</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,700..900\&family=Work+Sans:wght@400;500;600;700\&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/web/shared/css/style.css">
   <link rel="stylesheet" href="/web/shared/css/app.css">
 </head>
@@ -19,27 +19,84 @@
     (async function () {
       const { user, content } = await Shell.mount({ role: "owner", active: "dashboard", title: "Dashboard" });
 
-      // Static markup only. Anything that comes from the database is added with textContent below.
+      // Static markup only. Anything that comes from the database is inserted as text below.
       content.innerHTML = `
-        <h2 class="greeting" id="greeting"></h2>
-        <p class="lead">Here is how your gym looks today.</p>
+        <section class="dashboard-hero" aria-labelledby="dashboard-title">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> MuscleMate / Gym operations</p>
+            <h2 class="dashboard-title" id="dashboard-title">Built for <span>stronger</span> gyms.</h2>
+            <p class="hero-greeting" id="greeting"></p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="/web/owner/members.html">Manage members</a>
+              <a class="btn btn-quiet" href="/web/owner/plans.html">Membership plans</a>
+            </div>
+          </div>
+
+          <div class="hero-visual" aria-label="Illustration of a controlled barbell deadlift">
+            <svg class="lift-art" viewBox="0 0 520 280" role="img" aria-labelledby="lift-title lift-desc">
+              <title id="lift-title">Controlled deadlift</title>
+              <desc id="lift-desc">A loaded barbell lifts smoothly, pauses, and returns to the platform.</desc>
+              <defs>
+                <linearGradient id="shaft-metal" x1="0" x2="1">
+                  <stop offset="0" stop-color="#77827a" />
+                  <stop offset="0.48" stop-color="#f2f5ed" />
+                  <stop offset="1" stop-color="#7c887e" />
+                </linearGradient>
+                <linearGradient id="plate-metal" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#48534b" />
+                  <stop offset="1" stop-color="#202724" />
+                </linearGradient>
+              </defs>
+              <ellipse class="lift-glow" cx="260" cy="218" rx="152" ry="28" />
+              <ellipse class="lift-shadow" cx="260" cy="238" rx="160" ry="13" />
+              <path class="lift-platform" d="M54 241H466M83 249H437" />
+              <g class="lift-bar">
+                <line class="lift-shaft" x1="100" y1="184" x2="420" y2="184" />
+                <rect class="lift-collar" x="147" y="172" width="9" height="24" rx="2" />
+                <rect class="lift-collar" x="364" y="172" width="9" height="24" rx="2" />
+                <g>
+                  <circle cx="122" cy="184" r="57" fill="url(#plate-metal)" class="lift-plate" />
+                  <circle class="lift-plate-inner" cx="122" cy="184" r="19" />
+                  <path class="lift-grip" d="M122 137V153M122 215V231" />
+                </g>
+                <g>
+                  <circle cx="398" cy="184" r="57" fill="url(#plate-metal)" class="lift-plate" />
+                  <circle class="lift-plate-inner" cx="398" cy="184" r="19" />
+                  <path class="lift-grip" d="M398 137V153M398 215V231" />
+                </g>
+              </g>
+              <path d="M108 259H412" stroke="#4b574f" stroke-width="2" stroke-linecap="round" />
+              <text x="260" y="45" text-anchor="middle" fill="#9aa69d" font-size="11" font-family="DM Sans, sans-serif" font-weight="700" letter-spacing="3">CONTROLLED REP</text>
+              <text x="260" y="66" text-anchor="middle" fill="#d8e0d7" font-size="13" font-family="DM Sans, sans-serif" font-weight="600" letter-spacing="1.5">DRIVE UP · RESET · REPEAT</text>
+            </svg>
+            <p class="hero-motion-label"><span class="status-dot" aria-hidden="true"></span> Train with intent</p>
+          </div>
+        </section>
+
         <div id="notice" hidden></div>
 
-        <section class="stats" aria-label="Summary">
-          <div class="stat"><p class="stat-label">Members</p><p class="stat-value" id="v-clients">…</p><p class="stat-note">Registered clients</p></div>
-          <div class="stat"><p class="stat-label">Trainers</p><p class="stat-value" id="v-trainers">…</p><p class="stat-note">On your team</p></div>
-          <div class="stat"><p class="stat-label">New this week</p><p class="stat-value" id="v-new">…</p><p class="stat-note">Members joined in 7 days</p></div>
-          <div class="stat pending"><p class="stat-label">Active memberships</p><p class="stat-value">&mdash;</p><p class="stat-note">Appears once plans are built</p></div>
-          <div class="stat pending"><p class="stat-label">Check-ins today</p><p class="stat-value">&mdash;</p><p class="stat-note">Appears once QR check-in is built</p></div>
-          <div class="stat pending"><p class="stat-label">Revenue this month</p><p class="stat-value">&mdash;</p><p class="stat-note">Appears once payments are built</p></div>
+        <section class="stats" aria-label="Gym summary">
+          <div class="stat"><p class="stat-label">Members</p><p class="stat-value" id="v-clients">…</p><p class="stat-note">Registered at your gym</p></div>
+          <div class="stat"><p class="stat-label">Trainers</p><p class="stat-value" id="v-trainers">…</p><p class="stat-note">On your coaching team</p></div>
+          <div class="stat"><p class="stat-label">New this week</p><p class="stat-value" id="v-new">…</p><p class="stat-note">Joined in the last 7 days</p></div>
+          <div class="stat"><p class="stat-label">Active plans</p><p class="stat-value" id="v-active">…</p><p class="stat-note">Members currently covered</p></div>
+          <div class="stat"><p class="stat-label">Check-ins today</p><p class="stat-value" id="v-check-ins">…</p><p class="stat-note"><a href="/web/owner/attendance.html">View attendance</a></p></div>
+          <div class="stat revenue"><p class="stat-label">Revenue this month</p><p class="stat-value" id="v-revenue">—</p><p class="stat-note">Recorded payments this month</p></div>
         </section>
 
         <section class="panel" aria-labelledby="recent-title">
-          <h2 id="recent-title">Newest members</h2>
+          <div class="panel-heading">
+            <div>
+              <p class="section-kicker">Your growing team</p>
+              <h2 id="recent-title">Newest members</h2>
+            </div>
+            <a class="btn btn-small" href="/web/owner/members.html">View roster</a>
+          </div>
           <div class="table-wrap" id="recent"></div>
         </section>`;
 
-      document.getElementById("greeting").textContent = Shell.greeting() + ", " + user.name.split(" ")[0];
+      const greeting = document.getElementById("greeting");
+      greeting.textContent = Shell.greeting() + ", " + user.name.split(" ")[0] + ". Let’s make today count.";
 
       function showError(message) {
         const box = document.getElementById("notice");
@@ -53,31 +110,70 @@
         box.appendChild(retry);
       }
 
+      function animateNumber(element, target) {
+        const value = Number(target) || 0;
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduced) {
+          element.textContent = value;
+          return;
+        }
+        const start = performance.now();
+        const duration = 720;
+        function frame(now) {
+          const progress = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          element.textContent = Math.round(value * eased);
+          if (progress < 1) requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      }
+
+      function animateMoney(element, target) {
+        const value = Number(target) || 0;
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduced) {
+          element.textContent = Shell.money(value);
+          return;
+        }
+        const start = performance.now();
+        const duration = 720;
+        function frame(now) {
+          const progress = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          element.textContent = Shell.money(Math.round(value * eased));
+          if (progress < 1) requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      }
+
       function renderRecent(clients) {
         const holder = document.getElementById("recent");
         holder.textContent = "";
         if (!clients.length) {
           const p = document.createElement("p");
           p.className = "empty";
-          p.textContent = "No members yet. People who register will appear here.";
+          p.textContent = "No members yet. New registrations will appear here.";
           holder.appendChild(p);
           return;
         }
         const table = document.createElement("table");
         table.className = "table";
         const head = table.createTHead().insertRow();
-        ["Name", "Email", "Joined"].forEach((label) => {
+        ["Member", "Email", "Joined"].forEach((label) => {
           const th = document.createElement("th");
           th.scope = "col";
           th.textContent = label;
           head.appendChild(th);
         });
         const body = table.createTBody();
-        clients.forEach((c) => {
+        clients.forEach((client) => {
           const row = body.insertRow();
-          row.insertCell().textContent = c.name;
-          row.insertCell().textContent = c.email;
-          row.insertCell().textContent = Shell.formatDate(c.created_at);
+          const name = row.insertCell();
+          const strong = document.createElement("strong");
+          strong.textContent = client.name;
+          name.appendChild(strong);
+          row.insertCell().textContent = client.email;
+          row.insertCell().textContent = Shell.formatDate(client.created_at);
         });
         holder.appendChild(table);
       }
@@ -86,9 +182,12 @@
         document.getElementById("notice").hidden = true;
         try {
           const data = await API.request("/owner/summary");
-          document.getElementById("v-clients").textContent = data.clients;
-          document.getElementById("v-trainers").textContent = data.trainers;
-          document.getElementById("v-new").textContent = data.new_clients_7d;
+          animateNumber(document.getElementById("v-clients"), data.clients);
+          animateNumber(document.getElementById("v-trainers"), data.trainers);
+          animateNumber(document.getElementById("v-new"), data.new_clients_7d);
+          animateNumber(document.getElementById("v-active"), data.active_memberships);
+          animateNumber(document.getElementById("v-check-ins"), data.check_ins_today);
+          animateMoney(document.getElementById("v-revenue"), data.revenue_this_month);
           renderRecent(data.recent_clients);
         } catch (err) {
           showError(err instanceof TypeError ? "Cannot reach the server." : "Could not load your summary.");

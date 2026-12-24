@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,700..900&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/style.css?v=auth-photo-1">
 </head>
 <body class="auth-page">
   <aside class="auth-brand">
@@ -22,7 +22,7 @@
   <main class="auth-main">
     <div class="card">
       <h1>Log in</h1>
-      <p class="subtitle">Use the email you registered with.</p>
+      <p class="subtitle">Use your registered email. We’ll open the dashboard for your account role after sign-in.</p>
 
       <form id="login-form" novalidate>
         <label for="email">Email</label>
@@ -48,11 +48,6 @@
     function showError(message) {
       errorBox.textContent = message;
       errorBox.hidden = false;
-    }
-
-    // Already logged in? Skip the form.
-    if (API.getToken()) {
-      API.me().then((user) => API.goHome(user)).catch(() => API.clear());
     }
 
     form.addEventListener("submit", async (event) => {

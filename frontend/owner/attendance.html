@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuscleMate | Attendance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/app.css">
+</head>
+<body>
+  <div id="app-root"></div>
+  <script src="/web/shared/js/api.js"></script>
+  <script src="/web/shared/js/shell.js"></script>
+  <script>
+    (async function () {
+      const { content } = await Shell.mount({ role: "owner", active: "attendance", title: "Attendance" });
+      const h = Shell.h;
+      content.innerHTML = `
+        <div class="page-head">
+          <div><h2 class="greeting">Attendance</h2><p class="lead">Scan a member's QR code to record today's check-in.</p></div>
+        </div>
+        <div id="notice" hidden></div>
+        <section class="attendance-grid">
+          <div class="panel scanner-panel">
+            <div class="panel-heading"><div><p class="section-kicker">FRONT DESK</p><h2>Scan member QR</h2></div></div>
+            <div class="scanner-body">
+              <div class="scanner-preview"><video id="camera" playsinline muted hidden aria-label="Camera preview for QR scanning"></video><p id="camera-placeholder">Camera preview will appear here.</p></div>
+              <div class="scanner-actions"><button type="button" class="btn btn-primary" id="start-scan">Start camera</button><button type="button" class="btn" id="stop-scan" disabled>Stop camera</button></div>
+              <p class="scanner-help" id="scanner-help">Allow camera access when prompted. Camera scanning needs HTTPS or localhost.</p>
+              <form id="manual-form" class="manual-scan-form">
+                <label for="manual-token">Or paste the member's temporary code</label>
+                <input id="manual-token" type="text" maxlength="1000" autocomplete="off" required>
+                <button type="submit" class="btn">Record check-in</button>
+              </form>
+              <div id="scan-result" class="scan-result" role="status" aria-live="polite" hidden></div>
+            </div>
+          </div>
+          <section class="panel attendance-log" aria-label="Attendance records">
+            <div class="panel-heading"><div><p class="section-kicker">VISIT LOG</p><h2>Check-ins</h2></div><label class="attendance-date-label" for="attendance-date">Date<input type="date" id="attendance-date"></label></div>
+            <p class="attendance-count" id="attendance-count" aria-live="polite"></p>
+            <div class="table-wrap" id="attendance-list"></div>
+          </section>
+        </section>`;
+
+      const el = (id) => document.getElementById(id);
+      const video = el("camera");
+      let stream = null;
+      let scannerTimer = null;
+      let scanning = false;
+      let detector = null;
+      let selectedDate = "";
+
+      function notice(message) {
+        const box = el("notice");
+        box.className = "notice";
+        box.hidden = !message;
+        box.textContent = message || "";
+      }
+
+      function showScanResult(message, kind) {
+        const result = el("scan-result");
+        result.className = "scan-result scan-result-" + kind;
+        result.hidden = false;
+        result.textContent = message;
+      }
+
+      function stopCamera() {
+        scanning = false;
+        clearTimeout(scannerTimer);
+        if (stream) stream.getTracks().forEach((track) => track.stop());
+        stream = null;
+        video.srcObject = null;
+        video.hidden = true;
+        el("camera-placeholder").hidden = false;
+        el("start-scan").disabled = false;
+        el("stop-scan").disabled = true;
+      }
+
+      async function record(token) {
+        const cleanToken = token.trim();
+        if (!cleanToken) return;
+        try {
+          const data = await API.request("/owner/attendance/check-in", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token: cleanToken }),
+          });
+          showScanResult(data.member_name + " checked in · " + data.plan_name, "success");
+          el("manual-token").value = "";
+          await loadAttendance();
+        } catch (err) {
+          showScanResult(err.message || "Could not record this check-in.", "error");
+        }
+      }
+
+      async function scanFrame() {
+        if (!scanning || !stream || !detector) return;
+        try {
+          const codes = await detector.detect(video);
+          const token = codes.find((code) => code.rawValue)?.rawValue;
+          if (token) {
+            stopCamera();
+            await record(token);
+            return;
+          }
+        } catch (_) {
+          showScanResult("Camera scan failed. Try again or paste the temporary code.", "error");
+          stopCamera();
+          return;
+        }
+        if (scanning) scannerTimer = setTimeout(scanFrame, 220);
+      }
+
+      async function startCamera() {
+        if (!window.BarcodeDetector) {
+          el("scanner-help").textContent = "This browser cannot scan QR codes here. Paste the temporary code below instead.";
+          showScanResult("QR camera scanning is not supported in this browser.", "error");
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showScanResult("Camera access is unavailable. Open this page on HTTPS or localhost, or paste the code.", "error");
+          return;
+        }
+        try {
+          detector = new BarcodeDetector({ formats: ["qr_code"] });
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+          video.srcObject = stream;
+          video.hidden = false;
+          el("camera-placeholder").hidden = true;
+          await video.play();
+          scanning = true;
+          el("start-scan").disabled = true;
+          el("stop-scan").disabled = false;
+          el("scan-result").hidden = true;
+          scanFrame();
+        } catch (_) {
+          stopCamera();
+          showScanResult("Could not open the camera. Check browser permission or paste the temporary code.", "error");
+        }
+      }
+
+      function renderAttendance(data) {
+        selectedDate = data.date;
+        el("attendance-date").value = data.date;
+        el("attendance-count").textContent = data.total + (data.total === 1 ? " member checked in" : " members checked in");
+        const holder = el("attendance-list");
+        holder.textContent = "";
+        if (!data.items.length) {
+          holder.append(h("p", { class: "empty", text: "No check-ins recorded for this date." }));
+          return;
+        }
+        const head = h("tr", {}, ...["Time", "Member", "Plan"].map((label) => h("th", { scope: "col", text: label })));
+        const rows = data.items.map((item) => h("tr", {},
+          h("td", { text: Shell.parseUtc(item.checked_in_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) }),
+          h("td", {}, h("strong", { text: item.member_name }), h("span", { class: "cell-sub", text: item.member_email })),
+          h("td", { text: item.plan_name })));
+        holder.append(h("table", { class: "table" }, h("thead", {}, head), h("tbody", {}, rows)));
+      }
+
+      async function loadAttendance() {
+        const suffix = selectedDate ? "?on=" + encodeURIComponent(selectedDate) : "";
+        try {
+          const data = await API.request("/owner/attendance" + suffix);
+          renderAttendance(data);
+        } catch (err) {
+          notice(err instanceof TypeError ? "Cannot reach the server." : "Could not load attendance.");
+        }
+      }
+
+      el("start-scan").addEventListener("click", startCamera);
+      el("stop-scan").addEventListener("click", stopCamera);
+      el("manual-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        record(el("manual-token").value);
+      });
+      el("attendance-date").addEventListener("change", () => {
+        selectedDate = el("attendance-date").value;
+        loadAttendance();
+      });
+      window.addEventListener("beforeunload", stopCamera);
+      loadAttendance();
+    })();
+  </script>
+</body>
+</html>

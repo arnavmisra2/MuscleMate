@@ -7,17 +7,101 @@
   <meta name="description" content="MuscleMate handles memberships, QR check-in and classes for your gym, and gives every member a training log, calorie and protein targets, and an AI assistant.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,700..900&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/web/public/landing.css">
 </head>
 <body class="landing">
 
   <div class="top hero">
     <div class="hero-media" aria-hidden="true">
-      <video id="hero-video" autoplay muted loop playsinline preload="metadata" poster="/web/public/media/hero-poster.jpg">
-        <source src="/web/public/media/hero.webm" type="video/webm">
-        <source src="/web/public/media/hero.mp4" type="video/mp4">
-      </video>
+      <div class="hero-portrait"><img src="/web/public/media/trainer.jfif" alt=""></div>
+      <svg class="hero-scene" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="gym-metal" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#536057" />
+            <stop offset="0.5" stop-color="#dce4d9" />
+            <stop offset="1" stop-color="#66746a" />
+          </linearGradient>
+          <linearGradient id="lifter-shade" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#94a294" />
+            <stop offset="0.52" stop-color="#59665b" />
+            <stop offset="1" stop-color="#303a32" />
+          </linearGradient>
+          <radialGradient id="gym-light">
+            <stop offset="0" stop-color="#c5f344" stop-opacity="0.18" />
+            <stop offset="1" stop-color="#c5f344" stop-opacity="0" />
+          </radialGradient>
+          <pattern id="gym-grid" width="54" height="54" patternUnits="userSpaceOnUse">
+            <path d="M54 0H0V54" fill="none" stroke="#d5e1d6" stroke-opacity="0.12" stroke-width="1" />
+          </pattern>
+        </defs>
+        <rect width="1440" height="760" fill="#0c1210" />
+        <rect class="hero-layer" data-depth="8" width="1440" height="760" fill="url(#gym-grid)" opacity="0.46" />
+        <ellipse class="hero-layer" data-depth="-18" cx="1110" cy="405" rx="430" ry="390" fill="url(#gym-light)" />
+        <g class="gym-rack hero-layer" data-depth="12" fill="none" stroke="#99a69b" stroke-opacity="0.25" stroke-width="8">
+          <path d="M940 710V190H1328V710M1005 190V710M1265 190V710M900 303H1368M900 560H1368" />
+          <path d="M910 263H955M1310 263H1355M910 514H955M1310 514H1355" stroke-width="14" />
+        </g>
+        <ellipse class="hero-layer" data-depth="-6" cx="1120" cy="690" rx="278" ry="28" fill="#020504" fill-opacity="0.76" />
+        <g class="hero-bench hero-layer" data-depth="-14" fill="none" stroke="#89958b" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M1008 554H1242" stroke-width="20" />
+          <path d="M1052 563L1038 670M1202 563L1218 670" stroke-width="14" />
+          <path d="M1014 678H1242" stroke-width="13" />
+        </g>
+        <g class="hero-lifter hero-layer" data-depth="-26" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M1040 536C1024 550 1012 568 1008 590L1005 631C1004 645 1011 654 1024 658L1058 668" fill="none" stroke="#56645a" stroke-width="27" />
+          <path d="M1053 537C1042 553 1038 572 1046 592L1065 628C1071 640 1084 650 1104 658" fill="none" stroke="#758276" stroke-width="23" />
+          <path d="M1006 651C1016 661 1035 667 1058 668M1064 627C1074 643 1089 653 1105 658" fill="none" stroke="#a2ada1" stroke-width="5" stroke-opacity="0.52" />
+          <circle cx="1009" cy="590" r="14" fill="#657267" />
+          <circle cx="1045" cy="592" r="12" fill="#829082" />
+          <path d="M1035 526C1054 509 1081 500 1112 500C1137 500 1158 505 1179 514C1189 518 1196 525 1203 532L1191 544C1150 551 1090 550 1030 541Z" fill="url(#lifter-shade)" stroke="#a3b08e" stroke-width="3" />
+          <path d="M1074 514C1093 506 1115 506 1135 512M1090 540C1115 544 1148 542 1171 535" fill="none" stroke="#c5f344" stroke-width="3" stroke-opacity="0.32" />
+          <path d="M1181 516L1201 508L1210 516" fill="url(#lifter-shade)" stroke="#8c9b8d" stroke-width="5" />
+          <path d="M1203 500C1203 487 1211 477 1223 476C1236 475 1244 484 1244 497C1244 510 1234 520 1221 520C1213 520 1207 516 1203 511L1193 509L1202 504Z" fill="url(#lifter-shade)" stroke="#aeb9ab" stroke-width="3" />
+          <path d="M1205 490C1208 479 1218 473 1229 476C1237 478 1242 484 1244 491C1235 486 1225 487 1217 492C1212 495 1208 495 1205 494Z" fill="#27322b" />
+          <circle cx="1206" cy="501" r="2.3" fill="#d6ded3" />
+          <path d="M1182 519C1174 505 1167 493 1160 482" fill="none" stroke="#657267" stroke-width="25">
+            <animate attributeName="d" values="M1182 519C1174 505 1167 493 1160 482;M1182 519C1174 505 1167 493 1160 482;M1182 519C1167 529 1155 535 1144 536;M1182 519C1167 529 1155 535 1144 536;M1182 519C1174 505 1167 493 1160 482;M1182 519C1174 505 1167 493 1160 482" keyTimes="0;0.12;0.36;0.53;0.78;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.8s" repeatCount="indefinite" />
+          </path>
+          <path d="M1160 482C1153 470 1147 458 1140 446" fill="none" stroke="#909d90" stroke-width="19">
+            <animate attributeName="d" values="M1160 482C1153 470 1147 458 1140 446;M1160 482C1153 470 1147 458 1140 446;M1144 536C1141 528 1140 519 1140 510;M1144 536C1141 528 1140 519 1140 510;M1160 482C1153 470 1147 458 1140 446;M1160 482C1153 470 1147 458 1140 446" keyTimes="0;0.12;0.36;0.53;0.78;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.8s" repeatCount="indefinite" />
+          </path>
+          <path d="M1192 519C1187 505 1182 493 1178 482" fill="none" stroke="#7f8d80" stroke-width="22">
+            <animate attributeName="d" values="M1192 519C1187 505 1182 493 1178 482;M1192 519C1187 505 1182 493 1178 482;M1192 519C1184 529 1176 535 1168 536;M1192 519C1184 529 1176 535 1168 536;M1192 519C1187 505 1182 493 1178 482;M1192 519C1187 505 1182 493 1178 482" keyTimes="0;0.12;0.36;0.53;0.78;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.8s" repeatCount="indefinite" />
+          </path>
+          <path d="M1178 482C1173 470 1169 458 1165 446" fill="none" stroke="#bac3b8" stroke-width="16">
+            <animate attributeName="d" values="M1178 482C1173 470 1169 458 1165 446;M1178 482C1173 470 1169 458 1165 446;M1168 536C1166 528 1165 519 1165 510;M1168 536C1166 528 1165 519 1165 510;M1178 482C1173 470 1169 458 1165 446;M1178 482C1173 470 1169 458 1165 446" keyTimes="0;0.12;0.36;0.53;0.78;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.8s" repeatCount="indefinite" />
+          </path>
+          <circle cx="1160" cy="482" r="12" fill="#738174">
+            <animate attributeName="cx" values="1160;1160;1144;1144;1160;1160" keyTimes="0;0.12;0.36;0.53;0.78;1" dur="4.8s" repeatCount="indefinite" />
+            <animate attributeName="cy" values="482;482;536;536;482;482" keyTimes="0;0.12;0.36;0.53;0.78;1" dur="4.8s" repeatCount="indefinite" />
+          </circle>
+          <circle cx="1178" cy="482" r="10" fill="#94a092">
+            <animate attributeName="cx" values="1178;1178;1168;1168;1178;1178" keyTimes="0;0.12;0.36;0.53;0.78;1" dur="4.8s" repeatCount="indefinite" />
+            <animate attributeName="cy" values="482;482;536;536;482;482" keyTimes="0;0.12;0.36;0.53;0.78;1" dur="4.8s" repeatCount="indefinite" />
+          </circle>
+        </g>
+        <g class="hero-barbell" id="hero-barbell">
+          <line x1="930" y1="510" x2="1330" y2="510" stroke="#69776c" stroke-width="17" stroke-linecap="round" />
+          <line x1="940" y1="505" x2="1320" y2="505" stroke="#d3ddd2" stroke-opacity="0.78" stroke-width="4" stroke-linecap="round" />
+          <g fill="#1a231d" stroke="#7f8d7d" stroke-width="5">
+            <circle cx="960" cy="510" r="54" />
+            <circle cx="1300" cy="510" r="54" />
+          </g>
+          <g fill="none" stroke="#4f5d51" stroke-width="5">
+            <circle cx="960" cy="510" r="43" />
+            <circle cx="1300" cy="510" r="43" />
+          </g>
+          <g fill="#27332a" stroke="#9aa797" stroke-width="4">
+            <circle cx="960" cy="510" r="14" />
+            <circle cx="1300" cy="510" r="14" />
+          </g>
+          <path d="M960 466V484M960 536V554M1300 466V484M1300 536V554" stroke="#c5f344" stroke-width="3" stroke-linecap="round" />
+          <path d="M1140 489V531M1165 489V531" stroke="#b3beb2" stroke-width="5" />
+        </g>
+        <path d="M906 680H1368" stroke="#c5f344" stroke-opacity="0.45" stroke-width="3" />
+      </svg>
+      <div class="hero-dust" aria-hidden="true"></div>
     </div>
 
     <header class="wrap">
@@ -26,6 +110,7 @@
         <ul class="nav-links">
           <li><a href="#lifts">Lifts</a></li>
           <li><a href="#programs">Programs</a></li>
+          <li><a href="#journey">Journey</a></li>
           <li><a href="#coaches">Coaches</a></li>
           <li><a href="#pricing">Pricing</a></li>
         </ul>
@@ -39,43 +124,28 @@
     <section class="wrap hero-body" id="top" aria-labelledby="hero-title">
       <div class="hero-grid">
         <div class="hero-copy">
-          <h1 id="hero-title" class="display">Train with a plan. See every rep count.</h1>
+          <p class="hero-kicker"><span aria-hidden="true"></span> Strength starts with a system</p>
+          <h1 id="hero-title" class="display hero-title">
+            <span class="hero-brand-name">MuscleMate</span>
+            <span class="hero-promise">Train with a plan.<br>See every rep count.</span>
+          </h1>
           <p>MuscleMate runs your gym and your training in one place: memberships, classes, QR check-in, and a logbook that flags every personal record.</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="/web/auth/register.html">Start free trial</a>
             <a class="btn btn-ghost" href="#lifts">See the lifts</a>
           </div>
         </div>
-
-        <figure class="logbook" style="margin:0" aria-label="Example of a member training log">
-          <div class="logbook-head"><strong>Push day</strong><span>Tuesday</span></div>
-          <table class="log-table">
-            <thead>
-              <tr><th scope="col">Exercise</th><th scope="col">Set 1</th><th scope="col">Set 2</th><th scope="col">Set 3</th><th scope="col">Est. 1RM</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>Bench press</td><td>60 × 8</td><td>62.5 × 8</td><td>65 × 6</td><td class="best">79 kg <span class="pr">PR</span></td></tr>
-              <tr><td>Overhead press</td><td>35 × 8</td><td>35 × 8</td><td>35 × 7</td><td class="best">44 kg</td></tr>
-              <tr><td>Incline dumbbell</td><td>22 × 10</td><td>24 × 8</td><td>24 × 7</td><td class="best">30 kg</td></tr>
-            </tbody>
-          </table>
-          <div class="volume">
-            <div class="volume-title"><span>Weekly volume</span><span>up 12% on last week</span></div>
-            <div class="bars" aria-hidden="true">
-              <div style="height:55%"></div><div style="height:0%"></div><div class="hi" style="height:100%"></div><div style="height:35%"></div><div style="height:70%"></div><div style="height:0%"></div><div style="height:48%"></div>
-            </div>
-            <div class="days" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
-          </div>
-          <p class="sample-note">Sample data. Est. 1RM is the heaviest single lift a set suggests.</p>
-        </figure>
       </div>
+      <p class="hero-scroll-cue">
+        Scroll to reveal the training floor
+        <svg viewBox="0 0 18 28" aria-hidden="true"><path d="M9 2v20m-6-6 6 6 6-6" /></svg>
+      </p>
     </section>
 
-    <button type="button" id="motion-toggle" class="hero-pause">Pause motion</button>
   </div>
 
   <main>
-    <section class="section" aria-labelledby="roles-title">
+    <section class="section roles-band" aria-labelledby="roles-title">
       <div class="wrap">
         <h2 id="roles-title" class="display section-title">One system for everyone in the gym</h2>
         <p class="section-lead">Owners, coaches and members each get their own screen, built around what they do every day.</p>
@@ -96,11 +166,18 @@
       </div>
     </section>
 
-    <section class="section lifts" id="lifts" aria-labelledby="lifts-title" style="background:var(--paper)">
+    <section class="section lifts" id="lifts" aria-labelledby="lifts-title">
       <div class="wrap">
         <h2 id="lifts-title" class="display section-title">Every lift, logged</h2>
         <p class="section-lead">Squat, pull, press or something new: log it once and your coach and your charts do the rest.</p>
-        <div class="gallery">
+        <div class="reel-runway" data-reel-runway>
+          <div class="reel-pin">
+            <div class="reel-pin-head">
+              <p class="section-kicker">Training log · four frames</p>
+              <p class="reel-counter" aria-live="off">FRAME <output id="reel-current">01</output> / 04</p>
+            </div>
+            <div class="reel-window">
+              <div class="gallery" data-reel-track>
           <figure class="tile">
             <div class="slot" style="--photo:url('/web/public/media/tile-squat.jpg')"><svg viewBox="-105 -228 210 238" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lifter doing a barbell back squat" data-dur="4.2" data-begin="-0.4"><path d="M-200 0 H200" stroke="#3a4f63" stroke-width="3"/><circle cx="-4.0" cy="-181.0" r="20" fill="#c9ae74" ><animate attributeName="cx" values="-4.0;14.6;14.6;-4.0;-4.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.2s" begin="-0.4s" repeatCount="indefinite"/><animate attributeName="cy" values="-181.0;-103.4;-103.4;-181.0;-181.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.2s" begin="-0.4s" repeatCount="indefinite"/></circle><circle cx="-4.0" cy="-181.0" r="4.5" fill="#1f2d3a" ><animate attributeName="cx" values="-4.0;14.6;14.6;-4.0;-4.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.2s" begin="-0.4s" repeatCount="indefinite"/><animate attributeName="cy" values="-181.0;-103.4;-103.4;-181.0;-181.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.2s" begin="-0.4s" repeatCount="indefinite"/></circle><path d="M-9 -3 L21 -3" stroke="#e6ecf1" stroke-width="7" stroke-linecap="round"/><path d="M0.0 -7.0 L0.0 -59.0 L0.0 -113.0" fill="none" stroke="#e6ecf1" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><animate attributeName="d" values="M0.0 -7.0 L0.0 -59.0 L0.0 -113.0;M0.0 -7.0 L26.0 -52.0 L-28.0 -50.1;M0.0 -7.0 L26.0 -52.0 L-28.0 -50.1;M0.0 -7.0 L0.0 -59.0 L0.0 -113.0;M0.0 -7.0 L0.0 -59.0 L0.0 -113.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.2s" begin="-0.4s" repeatCount="indefinite"/></path><path d="M0.0 -113.0 L0.0 -175.0" fill="none" stroke="#e6ecf1" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><animate attributeName="d" values="M0.0 -113.0 L0.0 -175.0;M-28.0 -50.1 L13.5 -96.2;M-28.0 -50.1 L13.5 -96.2;M0.0 -113.0 L0.0 -175.0;M0.0 -113.0 L0.0 -175.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.2s" begin="-0.4s" repeatCount="indefinite"/></path><path d="M0.0 -175.0 L-12.0 -145.0 L6.0 -183.0" fill="none" stroke="#b4c1cd" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><animate attributeName="d" values="M0.0 -175.0 L-12.0 -145.0 L6.0 -183.0;M13.5 -96.2 L-15.5 -82.0 L23.3 -98.2;M13.5 -96.2 L-15.5 -82.0 L23.3 -98.2;M0.0 -175.0 L-12.0 -145.0 L6.0 -183.0;M0.0 -175.0 L-12.0 -145.0 L6.0 -183.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.2s" begin="-0.4s" repeatCount="indefinite"/></path><circle cx="0.0" cy="-199.0" r="11" fill="#e6ecf1" ><animate attributeName="cx" values="0.0;22.1;22.1;0.0;0.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.2s" begin="-0.4s" repeatCount="indefinite"/><animate attributeName="cy" values="-199.0;-118.6;-118.6;-199.0;-199.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.2s" begin="-0.4s" repeatCount="indefinite"/></circle></svg></div>
             <figcaption><h3 class="display">Back squat</h3><p>Load and reps go in the log, and your estimated 1RM follows.</p></figcaption>
@@ -117,12 +194,46 @@
             <div class="slot" style="--photo:url('/web/public/media/tile-press.jpg')"><svg viewBox="-115 -274 230 284" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lifter doing a standing overhead press" data-dur="3.6" data-begin="-2.6"><path d="M-200 0 H200" stroke="#3a4f63" stroke-width="3"/><circle cx="5.0" cy="-182.0" r="20" fill="#c9ae74" ><animate attributeName="cx" values="5.0;2.0;2.0;5.0;5.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="3.6s" begin="-2.6s" repeatCount="indefinite"/><animate attributeName="cy" values="-182.0;-243.0;-243.0;-182.0;-182.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="3.6s" begin="-2.6s" repeatCount="indefinite"/></circle><circle cx="5.0" cy="-182.0" r="4.5" fill="#1f2d3a" ><animate attributeName="cx" values="5.0;2.0;2.0;5.0;5.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="3.6s" begin="-2.6s" repeatCount="indefinite"/><animate attributeName="cy" values="-182.0;-243.0;-243.0;-182.0;-182.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="3.6s" begin="-2.6s" repeatCount="indefinite"/></circle><path d="M-9 -3 L21 -3" stroke="#e6ecf1" stroke-width="7" stroke-linecap="round"/><path d="M0.0 -7.0 L0.0 -59.0 L0.0 -113.0" fill="none" stroke="#e6ecf1" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"></path><path d="M0.0 -113.0 L0.0 -175.0" fill="none" stroke="#e6ecf1" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"></path><path d="M0.0 -175.0 L16.0 -150.0 L5.0 -182.0" fill="none" stroke="#b4c1cd" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><animate attributeName="d" values="M0.0 -175.0 L16.0 -150.0 L5.0 -182.0;M0.0 -175.0 L3.0 -209.0 L2.0 -243.0;M0.0 -175.0 L3.0 -209.0 L2.0 -243.0;M0.0 -175.0 L16.0 -150.0 L5.0 -182.0;M0.0 -175.0 L16.0 -150.0 L5.0 -182.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="3.6s" begin="-2.6s" repeatCount="indefinite"/></path><circle cx="0.0" cy="-199.0" r="11" fill="#e6ecf1" ></circle></svg></div>
             <figcaption><h3 class="display">Overhead press</h3><p>Small jumps add up, and the chart makes them visible.</p></figcaption>
           </figure>
+              </div>
+            </div>
+            <div class="reel-progress" role="progressbar" aria-label="Workout reel progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <span id="reel-progress-fill"></span>
+            </div>
+          </div>
         </div>
-        <p class="note">Illustrations for now. Replace them with photos or clips from your own gym in the media folder.</p>
+        <div class="logbook-showcase">
+          <div class="logbook-showcase-copy">
+            <p class="section-kicker">Every rep has a record</p>
+            <h3 class="display">Progress you can see.</h3>
+            <p>Keep your working sets, personal records, and weekly volume together.</p>
+          </div>
+          <figure class="logbook" aria-label="Example of a member training log">
+            <div class="logbook-head"><strong>Push day</strong><span>Tuesday</span></div>
+            <table class="log-table">
+              <thead>
+                <tr><th scope="col">Exercise</th><th scope="col">Set 1</th><th scope="col">Set 2</th><th scope="col">Set 3</th><th scope="col">Est. 1RM</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Bench press</td><td>60 × 8</td><td>62.5 × 8</td><td>65 × 6</td><td class="best">79 kg <span class="pr">PR</span></td></tr>
+                <tr><td>Overhead press</td><td>35 × 8</td><td>35 × 8</td><td>35 × 7</td><td class="best">44 kg</td></tr>
+                <tr><td>Incline dumbbell</td><td>22 × 10</td><td>24 × 8</td><td>24 × 7</td><td class="best">30 kg</td></tr>
+              </tbody>
+            </table>
+            <div class="volume">
+              <div class="volume-title"><span>Weekly volume</span><span>up 12% on last week</span></div>
+              <div class="bars" aria-hidden="true">
+                <div style="height:55%"></div><div style="height:0%"></div><div class="hi" style="height:100%"></div><div style="height:35%"></div><div style="height:70%"></div><div style="height:0%"></div><div style="height:48%"></div>
+              </div>
+              <div class="days" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+            </div>
+            <p class="sample-note">Sample data. Est. 1RM is the heaviest single lift a set suggests.</p>
+          </figure>
+        </div>
+        <p class="note">Animated lift illustrations. Add photos or clips from your own gym when you have them.</p>
       </div>
     </section>
 
-    <section class="section" id="programs" aria-labelledby="programs-title">
+    <section class="section programs-band" id="programs" aria-labelledby="programs-title">
       <div class="wrap">
         <h2 id="programs-title" class="display section-title">Programs built around your goal</h2>
         <p class="section-lead">Pick the one closest to where you are now. Your coach adjusts it as your numbers change.</p>
@@ -152,67 +263,108 @@
       </div>
     </section>
 
-    <section class="section steps-band" aria-labelledby="steps-title">
+    <section class="section steps-band" id="journey" aria-labelledby="steps-title">
       <div class="wrap">
         <h2 id="steps-title" class="display section-title">How it works</h2>
         <p class="section-lead">From signing up to seeing results.</p>
-        <ol class="steps">
-          <li class="step"><h3>Join and pick a plan</h3><p>Create your account and choose a membership.</p></li>
-          <li class="step"><h3>Meet your coach</h3><p>Choose a trainer or get matched with one.</p></li>
-          <li class="step"><h3>Log every session</h3><p>Check in with your QR code and record your lifts.</p></li>
-          <li class="step"><h3>Review and adjust</h3><p>See your charts and personal records, then update the plan.</p></li>
-        </ol>
+        <div class="journey-runway" data-journey-runway>
+          <div class="journey-pin">
+            <div class="journey-map">
+              <svg class="journey-route" viewBox="0 0 1000 240" role="img" aria-label="Four stages from joining a gym to reviewing your training progress">
+                <path class="route-ghost" d="M70 150 C130 150 200 150 270 150 C350 150 420 80 500 80 C600 80 650 150 740 150 C820 150 860 90 930 90" />
+                <path class="route-leg" data-leg="0" pathLength="1" d="M70 150 C130 150 200 150 270 150" />
+                <path class="route-leg" data-leg="1" pathLength="1" d="M270 150 C350 150 420 80 500 80" />
+                <path class="route-leg" data-leg="2" pathLength="1" d="M500 80 C600 80 650 150 740 150" />
+                <path class="route-leg" data-leg="3" pathLength="1" d="M740 150 C820 150 860 90 930 90" />
+                <g id="journey-marker" class="journey-marker" transform="translate(70 150)" aria-hidden="true">
+                  <circle r="20" class="marker-halo" />
+                  <circle r="7" class="marker-core" />
+                </g>
+                <g class="route-nodes" aria-hidden="true">
+                  <circle cx="70" cy="150" r="5" />
+                  <circle cx="270" cy="150" r="5" />
+                  <circle cx="500" cy="80" r="5" />
+                  <circle cx="740" cy="150" r="5" />
+                  <circle cx="930" cy="90" r="5" />
+                </g>
+              </svg>
+            </div>
+            <ol class="steps">
+              <li class="step" data-journey-step="0"><h3>Join and pick a plan</h3><p>Create your account and choose a membership.</p></li>
+              <li class="step" data-journey-step="1"><h3>Meet your coach</h3><p>Choose a trainer or get matched with one.</p></li>
+              <li class="step" data-journey-step="2"><h3>Log every session</h3><p>Check in with your QR code and record your lifts.</p></li>
+              <li class="step" data-journey-step="3"><h3>Review and adjust</h3><p>See your charts and personal records, then update the plan.</p></li>
+            </ol>
+            <p class="journey-readout" aria-live="off">TRAINING JOURNEY <strong><span id="journey-progress">00</span>%</strong></p>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="section" id="coaches" aria-labelledby="coaches-title">
+    <section class="section coaches-band" id="coaches" aria-labelledby="coaches-title">
       <div class="wrap">
         <h2 id="coaches-title" class="display section-title">Coaches who know your numbers</h2>
         <p class="section-lead">Every client's progress is visible to their coach, so sessions start with facts.</p>
         <div class="coaches">
-          <article class="coach"><div class="slot" style="--photo:url('/web/public/media/coach-head.jpg')"><svg viewBox="-105 -228 210 238" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-dur="4.6" data-begin="-3.1"><path d="M-200 0 H200" stroke="#3a4f63" stroke-width="3"/><circle cx="5.0" cy="-110.0" r="20" fill="#c9ae74" ><animate attributeName="cx" values="5.0;8.0;8.0;5.0;5.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.6s" begin="-3.1s" repeatCount="indefinite"/><animate attributeName="cy" values="-110.0;-20.0;-20.0;-110.0;-110.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.6s" begin="-3.1s" repeatCount="indefinite"/></circle><circle cx="5.0" cy="-110.0" r="4.5" fill="#1f2d3a" ><animate attributeName="cx" values="5.0;8.0;8.0;5.0;5.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.6s" begin="-3.1s" repeatCount="indefinite"/><animate attributeName="cy" values="-110.0;-20.0;-20.0;-110.0;-110.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.6s" begin="-3.1s" repeatCount="indefinite"/></circle><path d="M-9 -3 L21 -3" stroke="#e6ecf1" stroke-width="7" stroke-linecap="round"/><path d="M0.0 -7.0 L0.0 -59.0 L0.0 -113.0" fill="none" stroke="#e6ecf1" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><animate attributeName="d" values="M0.0 -7.0 L0.0 -59.0 L0.0 -113.0;M0.0 -7.0 L12.6 -57.5 L-40.9 -65.0;M0.0 -7.0 L12.6 -57.5 L-40.9 -65.0;M0.0 -7.0 L0.0 -59.0 L0.0 -113.0;M0.0 -7.0 L0.0 -59.0 L0.0 -113.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.6s" begin="-3.1s" repeatCount="indefinite"/></path><path d="M0.0 -113.0 L-3.2 -174.9" fill="none" stroke="#e6ecf1" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><animate attributeName="d" values="M0.0 -113.0 L-3.2 -174.9;M-40.9 -65.0 L15.7 -90.2;M-40.9 -65.0 L15.7 -90.2;M0.0 -113.0 L-3.2 -174.9;M0.0 -113.0 L-3.2 -174.9" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.6s" begin="-3.1s" repeatCount="indefinite"/></path><path d="M-3.2 -174.9 L0.9 -142.5 L5.0 -110.0" fill="none" stroke="#b4c1cd" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><animate attributeName="d" values="M-3.2 -174.9 L0.9 -142.5 L5.0 -110.0;M15.7 -90.2 L11.9 -55.1 L8.0 -20.0;M15.7 -90.2 L11.9 -55.1 L8.0 -20.0;M-3.2 -174.9 L0.9 -142.5 L5.0 -110.0;M-3.2 -174.9 L0.9 -142.5 L5.0 -110.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.6s" begin="-3.1s" repeatCount="indefinite"/></path><circle cx="-3.7" cy="-198.9" r="11" fill="#e6ecf1" ><animate attributeName="cx" values="-3.7;28.8;28.8;-3.7;-3.7" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.6s" begin="-3.1s" repeatCount="indefinite"/><animate attributeName="cy" values="-198.9;-110.3;-110.3;-198.9;-198.9" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.6s" begin="-3.1s" repeatCount="indefinite"/></circle></svg></div><h3 class="display">Head coach</h3><p>Strength and programming</p></article>
-          <article class="coach"><div class="slot" style="--photo:url('/web/public/media/coach-mobility.jpg')"><svg viewBox="-105 -228 210 238" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-dur="4.2" data-begin="-2.2"><path d="M-200 0 H200" stroke="#3a4f63" stroke-width="3"/><circle cx="-4.0" cy="-181.0" r="20" fill="#c9ae74" ><animate attributeName="cx" values="-4.0;14.6;14.6;-4.0;-4.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.2s" begin="-2.2s" repeatCount="indefinite"/><animate attributeName="cy" values="-181.0;-103.4;-103.4;-181.0;-181.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.2s" begin="-2.2s" repeatCount="indefinite"/></circle><circle cx="-4.0" cy="-181.0" r="4.5" fill="#1f2d3a" ><animate attributeName="cx" values="-4.0;14.6;14.6;-4.0;-4.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.2s" begin="-2.2s" repeatCount="indefinite"/><animate attributeName="cy" values="-181.0;-103.4;-103.4;-181.0;-181.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.2s" begin="-2.2s" repeatCount="indefinite"/></circle><path d="M-9 -3 L21 -3" stroke="#e6ecf1" stroke-width="7" stroke-linecap="round"/><path d="M0.0 -7.0 L0.0 -59.0 L0.0 -113.0" fill="none" stroke="#e6ecf1" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><animate attributeName="d" values="M0.0 -7.0 L0.0 -59.0 L0.0 -113.0;M0.0 -7.0 L26.0 -52.0 L-28.0 -50.1;M0.0 -7.0 L26.0 -52.0 L-28.0 -50.1;M0.0 -7.0 L0.0 -59.0 L0.0 -113.0;M0.0 -7.0 L0.0 -59.0 L0.0 -113.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.2s" begin="-2.2s" repeatCount="indefinite"/></path><path d="M0.0 -113.0 L0.0 -175.0" fill="none" stroke="#e6ecf1" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><animate attributeName="d" values="M0.0 -113.0 L0.0 -175.0;M-28.0 -50.1 L13.5 -96.2;M-28.0 -50.1 L13.5 -96.2;M0.0 -113.0 L0.0 -175.0;M0.0 -113.0 L0.0 -175.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.2s" begin="-2.2s" repeatCount="indefinite"/></path><path d="M0.0 -175.0 L-12.0 -145.0 L6.0 -183.0" fill="none" stroke="#b4c1cd" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><animate attributeName="d" values="M0.0 -175.0 L-12.0 -145.0 L6.0 -183.0;M13.5 -96.2 L-15.5 -82.0 L23.3 -98.2;M13.5 -96.2 L-15.5 -82.0 L23.3 -98.2;M0.0 -175.0 L-12.0 -145.0 L6.0 -183.0;M0.0 -175.0 L-12.0 -145.0 L6.0 -183.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.2s" begin="-2.2s" repeatCount="indefinite"/></path><circle cx="0.0" cy="-199.0" r="11" fill="#e6ecf1" ><animate attributeName="cx" values="0.0;22.1;22.1;0.0;0.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.2s" begin="-2.2s" repeatCount="indefinite"/><animate attributeName="cy" values="-199.0;-118.6;-118.6;-199.0;-199.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="4.2s" begin="-2.2s" repeatCount="indefinite"/></circle></svg></div><h3 class="display">Mobility coach</h3><p>Movement, recovery and older adults</p></article>
-          <article class="coach"><div class="slot" style="--photo:url('/web/public/media/coach-nutrition.jpg')"><svg viewBox="-115 -274 230 284" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" data-dur="3.6" data-begin="-0.9"><path d="M-200 0 H200" stroke="#3a4f63" stroke-width="3"/><circle cx="5.0" cy="-182.0" r="20" fill="#c9ae74" ><animate attributeName="cx" values="5.0;2.0;2.0;5.0;5.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="3.6s" begin="-0.9s" repeatCount="indefinite"/><animate attributeName="cy" values="-182.0;-243.0;-243.0;-182.0;-182.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="3.6s" begin="-0.9s" repeatCount="indefinite"/></circle><circle cx="5.0" cy="-182.0" r="4.5" fill="#1f2d3a" ><animate attributeName="cx" values="5.0;2.0;2.0;5.0;5.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="3.6s" begin="-0.9s" repeatCount="indefinite"/><animate attributeName="cy" values="-182.0;-243.0;-243.0;-182.0;-182.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="3.6s" begin="-0.9s" repeatCount="indefinite"/></circle><path d="M-9 -3 L21 -3" stroke="#e6ecf1" stroke-width="7" stroke-linecap="round"/><path d="M0.0 -7.0 L0.0 -59.0 L0.0 -113.0" fill="none" stroke="#e6ecf1" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"></path><path d="M0.0 -113.0 L0.0 -175.0" fill="none" stroke="#e6ecf1" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"></path><path d="M0.0 -175.0 L16.0 -150.0 L5.0 -182.0" fill="none" stroke="#b4c1cd" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><animate attributeName="d" values="M0.0 -175.0 L16.0 -150.0 L5.0 -182.0;M0.0 -175.0 L3.0 -209.0 L2.0 -243.0;M0.0 -175.0 L3.0 -209.0 L2.0 -243.0;M0.0 -175.0 L16.0 -150.0 L5.0 -182.0;M0.0 -175.0 L16.0 -150.0 L5.0 -182.0" keyTimes="0;0.38;0.5;0.88;1" calcMode="spline" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1" dur="3.6s" begin="-0.9s" repeatCount="indefinite"/></path><circle cx="0.0" cy="-199.0" r="11" fill="#e6ecf1" ></circle></svg></div><h3 class="display">Nutrition coach</h3><p>Calorie and protein targets</p></article>
+          <article class="coach"><div class="slot" style="--photo:url('/web/public/media/owner-card.jpg')"><img src="/web/public/media/owner-card.jpg" alt="Gym owner standing in a training space" loading="lazy"></div><h3 class="display">Gym owner</h3><p>Memberships, coaching team and daily operations</p></article>
+          <article class="coach"><div class="slot" style="--photo:url('/web/public/media/trainer.jfif')"><img src="/web/public/media/trainer.jfif" alt="Personal trainer holding a clipboard in the gym" loading="lazy"></div><h3 class="display">Personal trainer</h3><p>Strength training and workout programming</p></article>
+          <article class="coach"><div class="slot" style="--photo:url('/web/public/media/nutrition.jfif')"><img src="/web/public/media/nutrition.jfif" alt="Nutrition coach preparing a healthy meal" loading="lazy"></div><h3 class="display">Nutrition coach</h3><p>Calorie and protein targets</p></article>
         </div>
-        <p class="note">Sample profiles. Trainers you add in the owner dashboard will appear here.</p>
+        <p class="note">Sample team profiles. Trainers you add in the owner dashboard will appear here.</p>
       </div>
     </section>
 
-    <section class="section" id="pricing" aria-labelledby="pricing-title" style="background:var(--paper)">
+    <section class="section pricing-band" id="pricing" aria-labelledby="pricing-title">
       <div class="wrap">
         <h2 id="pricing-title" class="display section-title">Simple pricing</h2>
         <p class="section-lead">Pick a plan and change it any time you renew.</p>
         <div class="plans">
           <article class="plan">
+            <div class="plan-orbit" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="orbit-track" cx="50" cy="50" r="42" pathLength="100" /><circle class="orbit-progress" cx="50" cy="50" r="42" pathLength="100" style="--orbit-length:18" /></svg><span>01 MO</span></div>
             <h3 class="display">Monthly</h3>
             <p class="price">₹999</p><p class="per">per month</p>
             <ul><li>Gym access and QR check-in</li><li>Class booking</li><li>Training log and targets</li></ul>
             <a class="btn btn-line" href="/web/auth/register.html">Choose monthly</a>
           </article>
           <article class="plan featured">
+            <div class="plan-orbit" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="orbit-track" cx="50" cy="50" r="42" pathLength="100" /><circle class="orbit-progress" cx="50" cy="50" r="42" pathLength="100" style="--orbit-length:38" /></svg><span>03 MO</span></div>
             <h3 class="display">Quarterly</h3>
             <p class="price">₹2,699</p><p class="per">every 3 months</p>
             <ul><li>Everything in Monthly</li><li>A progress review with your coach each month</li><li>AI assistant access</li></ul>
             <a class="btn btn-dark" href="/web/auth/register.html">Choose quarterly</a>
           </article>
           <article class="plan">
+            <div class="plan-orbit" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="orbit-track" cx="50" cy="50" r="42" pathLength="100" /><circle class="orbit-progress" cx="50" cy="50" r="42" pathLength="100" style="--orbit-length:100" /></svg><span>12 MO</span></div>
             <h3 class="display">Yearly</h3>
             <p class="price">₹9,999</p><p class="per">per year</p>
             <ul><li>Everything in Quarterly</li><li>Priority class booking</li><li>Best value per month</li></ul>
             <a class="btn btn-line" href="/web/auth/register.html">Choose yearly</a>
           </article>
         </div>
-        <p class="note">Sample prices. The owner sets the real plans in the dashboard, and this page will read them.</p>
+        <p class="note">Illustrative prices. Confirm current membership options with your gym.</p>
       </div>
     </section>
 
     <section class="cta-band" id="contact" aria-labelledby="cta-title">
       <div class="wrap cta-inner">
-        <div>
+        <div class="cta-copy">
+          <p class="section-kicker">Your next training block</p>
           <h2 id="cta-title" class="display">Start your free trial today.</h2>
-          <p>Questions first? Write to <a class="mail" href="mailto:hello@musclemate.example">hello@musclemate.example</a>.</p>
+          <p class="cta-contact">Questions first? Write to <a class="mail" href="mailto:hello@musclemate.example">hello@musclemate.example</a>.</p>
         </div>
-        <a class="btn btn-dark" href="/web/auth/register.html">Start free trial</a>
+        <div class="cta-action">
+          <div class="countdown" role="timer" aria-label="Illustrative campaign countdown">
+            <p>Illustrative launch window</p>
+            <div class="countdown-units" data-countdown-target="2030-01-01T09:00:00+05:30">
+              <div><strong data-countdown="days">000</strong><span>days</span></div>
+              <div><strong data-countdown="hours">00</strong><span>hours</span></div>
+              <div><strong data-countdown="minutes">00</strong><span>minutes</span></div>
+              <div><strong data-countdown="seconds">00</strong><span>seconds</span></div>
+            </div>
+            <small>This sample date is illustrative and does not reserve a real class.</small>
+          </div>
+          <a class="btn btn-primary" href="/web/auth/register.html">Start free trial</a>
+        </div>
       </div>
     </section>
   </main>
@@ -220,14 +372,22 @@
   <footer class="site-footer">
     <div class="wrap">
       <div class="footer-grid">
-        <strong>MuscleMate</strong>
-        <ul class="footer-links">
-          <li><a href="#lifts">Lifts</a></li>
-          <li><a href="#programs">Programs</a></li>
-          <li><a href="#coaches">Coaches</a></li>
-          <li><a href="#pricing">Pricing</a></li>
-          <li><a data-login href="/web/auth/login.html">Log in</a></li>
-        </ul>
+        <div class="footer-brand-block">
+          <a class="footer-brand" href="#top"><span class="plate" aria-hidden="true"></span>MuscleMate</a>
+          <p class="footer-tagline">Train with a plan. See every rep count.</p>
+        </div>
+        <nav class="footer-nav" aria-label="Footer">
+          <span class="footer-nav-label">Explore MuscleMate</span>
+          <ul class="footer-links">
+            <li><a href="#lifts">Lifts</a></li>
+            <li><a href="#programs">Programs</a></li>
+            <li><a href="#journey">Journey</a></li>
+            <li><a href="#coaches">Coaches</a></li>
+            <li><a href="#pricing">Pricing</a></li>
+            <li><a data-login href="/web/auth/login.html">Log in</a></li>
+            <li><a href="/web/auth/register.html">Start free trial</a></li>
+          </ul>
+        </nav>
       </div>
       <p class="legal">MuscleMate gives general fitness guidance, not medical advice. Talk to a doctor before you change your training or diet if you have a health condition.</p>
     </div>
@@ -245,31 +405,19 @@
       }).catch(() => {});
     }
 
-    // Motion: hero video and exercise illustrations.
+    // Motion: the hero bench press and the exercise illustrations.
     (function () {
-      const video = document.getElementById("hero-video");
-      const toggle = document.getElementById("motion-toggle");
-      const figures = Array.from(document.querySelectorAll(".slot svg"));
+      const heroBarbell = document.getElementById("hero-barbell");
+      const figures = Array.from(document.querySelectorAll(".slot svg, .hero-scene"));
       const conn = navigator.connection;
       const lowData = conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || ""));
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      let playing = !(reduce || lowData);
-
-      // If no video file is present, fall back to the plain navy hero.
-      const sources = video ? Array.from(video.querySelectorAll("source")) : [];
-      let failed = 0;
-      sources.forEach((s) => s.addEventListener("error", () => {
-        failed += 1;
-        if (failed === sources.length) video.hidden = true;
-      }));
+      const playing = !(reduce || lowData);
 
       function apply() {
-        if (video && !video.hidden) { playing ? video.play().catch(() => {}) : video.pause(); }
+        if (heroBarbell) heroBarbell.style.animationPlayState = playing ? "running" : "paused";
         figures.forEach((svg) => { playing ? svg.unpauseAnimations() : svg.pauseAnimations(); });
-        toggle.textContent = playing ? "Pause motion" : "Play motion";
       }
-
-      toggle.addEventListener("click", () => { playing = !playing; apply(); });
 
       // Only animate illustrations that are on screen.
       if ("IntersectionObserver" in window) {
@@ -285,5 +433,6 @@
       apply();
     })();
   </script>
+  <script src="/web/public/landing.js"></script>
 </body>
 </html>
