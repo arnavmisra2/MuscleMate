@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuscleMate | Nutrition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/app.css">
+</head>
+<body>
+  <div id="app-root"></div>
+  <script src="/web/shared/js/api.js"></script>
+  <script src="/web/shared/js/shell.js"></script>
+  <script>
+    (async function () {
+      const { content } = await Shell.mount({ role: "client", active: "nutrition", title: "Nutrition" });
+      const h = Shell.h;
+      const now = new Date();
+      const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+      content.innerHTML = `
+        <div class="page-head"><div><p class="section-kicker">FUEL YOUR TRAINING</p><h2 class="greeting">Nutrition</h2><p class="lead">Set your starting targets and keep a simple daily food log.</p></div></div>
+        <div id="notice" hidden></div>
+        <div class="nutrition-layout">
+          <section class="panel nutrition-calculator-panel">
+            <div class="panel-heading"><div><p class="section-kicker">YOUR STARTING POINT</p><h2>Target calculator</h2></div></div>
+            <p class="nutrition-intro">Use your current details for estimated daily targets. You can update them any time.</p>
+            <form id="profile-form" class="nutrition-form">
+              <div class="nutrition-form-grid">
+                <label>Age<input id="age" type="number" min="18" max="100" required></label>
+                <label>Formula option<select id="formula-sex" required><option value="female">Female equation</option><option value="male">Male equation</option></select></label>
+                <label>Height (cm)<input id="height-cm" type="number" min="120" max="230" step="0.1" required></label>
+                <label>Weight (kg)<input id="weight-kg" type="number" min="35" max="300" step="0.1" required></label>
+                <label>Activity level<select id="activity-level" required><option value="sedentary">Mostly sitting</option><option value="light">Light activity</option><option value="moderate">Moderate activity</option><option value="high">High activity</option></select></label>
+                <label>Goal<select id="nutrition-goal" required><option value="maintain">Maintain</option><option value="muscle_gain">Build muscle</option><option value="fat_loss">Lose fat</option></select></label>
+                <label>Protein estimate<select id="protein-rate"><option value="1.4">1.4 g per kg</option><option value="1.6" selected>1.6 g per kg</option><option value="1.8">1.8 g per kg</option><option value="2">2.0 g per kg</option></select></label>
+              </div>
+              <p class="help">BMR uses the Mifflin-St Jeor equation with an activity estimate. The goal adjustment is +200 kcal for muscle gain or -300 kcal for fat loss.</p>
+              <button type="submit" class="btn btn-primary" id="save-profile">Calculate targets</button>
+            </form>
+            <div id="target-summary" class="nutrition-target-summary" hidden></div>
+            <p class="nutrition-disclaimer">These are general estimates for adults, not medical or individualized diet advice. Your needs can differ.</p>
+          </section>
+
+          <section class="panel nutrition-log-panel">
+            <div class="panel-heading"><div><p class="section-kicker">DAILY FOOD LOG</p><h2>What you ate</h2></div><label class="nutrition-date-label">Day<input id="log-date" type="date"></label></div>
+            <div class="nutrition-totals" id="nutrition-totals"></div>
+            <div id="nutrition-bars" class="nutrition-target-bars"></div>
+            <div class="food-search-tools">
+              <label>Search food catalog<input id="food-search" type="search" maxlength="120" placeholder="Search foods"></label>
+              <div class="food-add-controls"><label>Amount (g)<input id="food-amount" type="number" min="1" max="5000" value="100"></label><label>Meal<select id="meal-type"><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="dinner">Dinner</option><option value="snack">Snack</option></select></label></div>
+            </div>
+            <p class="nutrition-food-note">Generic entries use typical values per 100 g from <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener noreferrer">USDA FoodData Central</a>. Raw and cooked foods differ; use the package label for branded items.</p>
+            <div class="food-results" id="food-results"></div>
+            <details class="custom-food-details">
+              <summary>Can’t find it? Add a food</summary>
+              <form id="custom-food-form" class="custom-food-form">
+                <label>Food name<input name="name" maxlength="120" required placeholder="e.g. My usual yogurt"></label>
+                <p class="help">Enter values from the package label per 100 g.</p>
+                <div class="custom-food-grid">
+                  <label>Calories<input name="calories_per_100g" type="number" min="0" max="1000" step="0.1" required></label>
+                  <label>Protein (g)<input name="protein_per_100g" type="number" min="0" max="100" step="0.1" required></label>
+                  <label>Carbs (g)<input name="carbs_per_100g" type="number" min="0" max="100" step="0.1" required></label>
+                  <label>Fat (g)<input name="fat_per_100g" type="number" min="0" max="100" step="0.1" required></label>
+                </div>
+                <button type="submit" class="btn btn-small">Save food</button>
+              </form>
+            </details>
+            <div class="nutrition-entry-list" id="nutrition-entry-list"></div>
+          </section>
+        </div>`;
+
+      const el = (id) => document.getElementById(id);
+      let currentProfile = null;
+      let currentLog = null;
+      let searchTimer = null;
+      el("log-date").value = today;
+
+      function showNotice(message, kind = "info") {
+        const box = el("notice");
+        box.className = "notice class-notice class-notice-" + kind;
+        box.hidden = !message;
+        box.textContent = message || "";
+      }
+      function amount(value, digits = 0) {
+        return new Intl.NumberFormat(undefined, { maximumFractionDigits: digits }).format(value);
+      }
+      function fillProfile(profile) {
+        currentProfile = profile;
+        if (!profile) {
+          el("target-summary").hidden = true;
+          return;
+        }
+        el("age").value = profile.age;
+        el("formula-sex").value = profile.formula_sex;
+        el("height-cm").value = profile.height_cm;
+        el("weight-kg").value = profile.weight_kg;
+        el("activity-level").value = profile.activity_level;
+        el("nutrition-goal").value = profile.goal;
+        el("protein-rate").value = String(profile.protein_g_per_kg);
+        const summary = el("target-summary");
+        summary.hidden = false;
+        summary.textContent = "";
+        summary.append(h("p", { class: "section-kicker", text: "ESTIMATED DAILY TARGETS" }),
+          h("div", { class: "nutrition-target-grid" },
+            h("div", { class: "nutrition-target-card" }, h("span", { text: "BMI" }), h("strong", { text: amount(profile.bmi, 1) })),
+            h("div", { class: "nutrition-target-card" }, h("span", { text: "BMR" }), h("strong", { text: amount(profile.bmr_kcal) + " kcal" })),
+            h("div", { class: "nutrition-target-card" }, h("span", { text: "Calories" }), h("strong", { text: amount(profile.calorie_target_kcal) + " kcal" })),
+            h("div", { class: "nutrition-target-card" }, h("span", { text: "Protein" }), h("strong", { text: amount(profile.protein_target_g) + " g" }))),
+          h("p", { class: "nutrition-maintenance-note", text: "Estimated maintenance: " + amount(profile.maintenance_kcal) + " kcal/day." }));
+        renderNutritionTotals(currentLog);
+      }
+
+      function renderNutritionTotals(log) {
+        if (!log) return;
+        const holder = el("nutrition-totals");
+        holder.textContent = "";
+        const values = [
+          ["Calories", amount(log.total_calories), "kcal"],
+          ["Protein", amount(log.total_protein_g, 1), "g"],
+          ["Carbs", amount(log.total_carbs_g, 1), "g"],
+          ["Fat", amount(log.total_fat_g, 1), "g"],
+        ];
+        for (const [label, value, unit] of values) holder.append(h("div", { class: "nutrition-total" }, h("span", { text: label }), h("strong", { text: value + " " + unit })));
+        const bars = el("nutrition-bars");
+        bars.textContent = "";
+        if (!currentProfile) {
+          bars.append(h("p", { class: "help", text: "Save your profile above to compare your food log with your targets." }));
+          return;
+        }
+        const targets = [["Calories", log.total_calories, currentProfile.calorie_target_kcal, "kcal"], ["Protein", log.total_protein_g, currentProfile.protein_target_g, "g"]];
+        for (const [label, value, target, unit] of targets) {
+          const width = Math.min(100, target ? Math.round((value / target) * 100) : 0);
+          bars.append(h("div", { class: "nutrition-progress" },
+            h("div", { class: "nutrition-progress-label" }, h("span", { text: label }), h("strong", { text: amount(value, 1) + " / " + amount(target) + " " + unit })),
+            h("div", { class: "nutrition-progress-track" }, h("span", { class: "nutrition-progress-fill", style: "width:" + width + "%" }))));
+        }
+      }
+
+      function renderLog(log) {
+        currentLog = log;
+        renderNutritionTotals(log);
+        const holder = el("nutrition-entry-list");
+        holder.textContent = "";
+        if (!log.entries.length) {
+          holder.append(h("p", { class: "empty nutrition-log-empty", text: "Nothing logged for this day yet." }));
+          return;
+        }
+        const order = ["breakfast", "lunch", "dinner", "snack"];
+        for (const meal of order) {
+          const entries = log.entries.filter((entry) => entry.meal_type === meal);
+          if (!entries.length) continue;
+          holder.append(h("h3", { class: "nutrition-meal-heading", text: meal.charAt(0).toUpperCase() + meal.slice(1) }));
+          for (const entry of entries) {
+            const row = h("div", { class: "nutrition-log-row" },
+              h("div", {}, h("strong", { text: entry.food_name }), h("span", { class: "cell-sub", text: amount(entry.quantity_g, 1) + " g · " + amount(entry.calories) + " kcal · " + amount(entry.protein_g, 1) + " g protein" })),
+              h("button", { type: "button", class: "btn btn-small nutrition-delete", text: "Remove", "aria-label": "Remove " + entry.food_name }));
+            row.querySelector("button").addEventListener("click", async () => {
+              try {
+                await API.request("/client/nutrition/log/" + entry.id, { method: "DELETE" });
+                await loadLog();
+              } catch (err) { showNotice(err.message || "Could not remove this food.", "error"); }
+            });
+            holder.append(row);
+          }
+        }
+      }
+
+      function renderFoods(foods) {
+        const holder = el("food-results");
+        holder.textContent = "";
+        if (!foods.length) {
+          holder.append(h("p", { class: "help", text: "No matching foods. Add a custom food using its package label." }));
+          return;
+        }
+        for (const food of foods) {
+          const card = h("article", { class: "food-result" },
+            h("div", {}, h("strong", { text: food.name }), h("span", { class: "cell-sub", text: amount(food.calories_per_100g) + " kcal · P " + amount(food.protein_per_100g, 1) + " g · C " + amount(food.carbs_per_100g, 1) + " g · F " + amount(food.fat_per_100g, 1) + " g per 100 g" })),
+            h("span", { class: food.is_template ? "food-source-tag" : "food-source-tag custom", text: food.is_template ? "USDA" : "My food" }),
+            h("button", { type: "button", class: "btn btn-small btn-primary", text: "Add" }));
+          card.querySelector("button").addEventListener("click", async () => {
+            const quantity = Number(el("food-amount").value);
+            if (!quantity || quantity <= 0) return showNotice("Enter a food amount in grams first.", "error");
+            try {
+              await API.request("/client/nutrition/log", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ food_id: food.id, logged_on: el("log-date").value, meal_type: el("meal-type").value, quantity_g: quantity }),
+              });
+              showNotice(food.name + " added to your log.", "success");
+              await loadLog();
+            } catch (err) { showNotice(err.message || "Could not add this food.", "error"); }
+          });
+          holder.append(card);
+        }
+      }
+
+      async function loadFoods() {
+        try {
+          const foods = await API.request("/client/nutrition/foods?q=" + encodeURIComponent(el("food-search").value));
+          renderFoods(foods);
+        } catch (err) { showNotice(err.message || "Could not load the food catalog.", "error"); }
+      }
+      async function loadLog() {
+        try {
+          renderLog(await API.request("/client/nutrition/log?day=" + encodeURIComponent(el("log-date").value)));
+        } catch (err) { showNotice(err.message || "Could not load your food log.", "error"); }
+      }
+
+      el("profile-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const button = el("save-profile");
+        button.disabled = true;
+        const payload = {
+          age: Number(el("age").value), formula_sex: el("formula-sex").value,
+          height_cm: Number(el("height-cm").value), weight_kg: Number(el("weight-kg").value),
+          activity_level: el("activity-level").value, goal: el("nutrition-goal").value,
+          protein_g_per_kg: Number(el("protein-rate").value),
+        };
+        try {
+          fillProfile(await API.request("/client/nutrition/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }));
+          showNotice("Your nutrition estimates are updated.", "success");
+        } catch (err) { showNotice(err.message || "Could not save your profile.", "error"); }
+        finally { button.disabled = false; }
+      });
+
+      el("custom-food-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const data = new FormData(form);
+        const payload = {
+          name: String(data.get("name")).trim(),
+          calories_per_100g: Number(data.get("calories_per_100g")),
+          protein_per_100g: Number(data.get("protein_per_100g")),
+          carbs_per_100g: Number(data.get("carbs_per_100g")),
+          fat_per_100g: Number(data.get("fat_per_100g")),
+        };
+        try {
+          await API.request("/client/nutrition/foods", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+          form.reset();
+          showNotice("Your food was saved to your catalog.", "success");
+          await loadFoods();
+        } catch (err) { showNotice(err.message || "Could not save this food.", "error"); }
+      });
+      el("food-search").addEventListener("input", () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(loadFoods, 180);
+      });
+      el("log-date").addEventListener("change", loadLog);
+
+      try { fillProfile(await API.request("/client/nutrition/profile")); }
+      catch (err) { showNotice(err.message || "Could not load your nutrition profile.", "error"); }
+      await Promise.all([loadFoods(), loadLog()]);
+    })();
+  </script>
+</body>
+</html>

@@ -34,12 +34,13 @@
           holder.append(h("p", { class: "empty", text: "No members have selected you yet. They will appear here when they choose you from My trainer." }));
           return;
         }
-        const head = h("tr", {}, ...["Client", "Membership", "Plan", "Ends"].map((label) => h("th", { scope: "col", text: label })));
+        const head = h("tr", {}, ...["Client", "Membership", "Plan", "Ends", "Progress"].map((label) => h("th", { scope: "col", text: label })));
         const rows = data.clients.map((client) => h("tr", {},
           h("td", {}, h("strong", { text: client.name }), h("span", { class: "cell-sub", text: client.email })),
           h("td", {}, h("span", { class: "badge badge-" + client.membership_status, text: labels[client.membership_status] || client.membership_status })),
           h("td", { text: client.plan_name || "—" }),
-          h("td", { text: client.ends_on ? Shell.formatDay(client.ends_on) : "—" })));
+          h("td", { text: client.ends_on ? Shell.formatDay(client.ends_on) : "—" }),
+          h("td", {}, h("a", { class: "btn btn-small", href: "/web/trainer/client-progress.html?id=" + encodeURIComponent(client.id), text: "View progress" }))));
         holder.append(h("table", { class: "table" }, h("thead", {}, head), h("tbody", {}, rows)));
       }
 

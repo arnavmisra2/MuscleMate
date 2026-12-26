@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuscleMate | Progress</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/app.css">
+</head>
+<body>
+  <div id="app-root"></div>
+  <script src="/web/shared/js/api.js"></script>
+  <script src="/web/shared/js/shell.js"></script>
+  <script>
+    (async function () {
+      const { content } = await Shell.mount({ role: "client", active: "progress", title: "Progress" });
+      const h = Shell.h;
+      content.innerHTML = `
+        <div class="page-head"><div><p class="section-kicker">STRENGTH, OVER TIME</p><h2 class="greeting">Your progress</h2><p class="lead">See your weekly lifting volume and your best estimated lifts.</p></div><a class="btn btn-primary" href="/web/client/workouts.html">Log a workout</a></div>
+        <div id="notice" hidden></div>
+        <section class="panel progress-volume-panel"><div class="panel-heading"><div><p class="section-kicker">LAST 8 WEEKS</p><h2>Weekly training volume</h2></div><p class="help">Total kg moved across your logged sets</p></div><div class="volume-chart" id="volume-chart" aria-label="Weekly training volume"></div></section>
+        <section class="progress-pr-section"><div class="panel-heading"><div><p class="section-kicker">ALL TIME</p><h2>Estimated personal records</h2></div><span class="count" id="workout-total"></span></div><p class="help progress-estimate-note">Estimated 1RM is a prediction from a logged set, not a tested maximum.</p><div class="progress-pr-grid" id="pr-list"></div></section>
+        <section class="panel progress-recent-panel"><div class="panel-heading"><div><p class="section-kicker">RECENT SESSIONS</p><h2>Latest workouts</h2></div></div><div id="recent-list"></div></section>`;
+
+      const el = (id) => document.getElementById(id);
+      const kg = (value) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value) + " kg";
+
+      function render(data) {
+        el("workout-total").textContent = data.total_workouts + (data.total_workouts === 1 ? " workout logged" : " workouts logged");
+        const chart = el("volume-chart");
+        chart.textContent = "";
+        const maximum = Math.max(1, ...data.weekly_volume.map((week) => week.total_volume_kg));
+        for (const week of data.weekly_volume) {
+          const percent = week.total_volume_kg ? Math.max(5, Math.round((week.total_volume_kg / maximum) * 100)) : 0;
+          const label = new Date(week.week_start + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" });
+          const bar = h("div", { class: "volume-week", title: label + ": " + kg(week.total_volume_kg) },
+            h("div", { class: "volume-bar-track" }, h("div", { class: "volume-bar", style: "height:" + percent + "%" })),
+            h("strong", { class: "volume-value", text: week.total_volume_kg ? kg(week.total_volume_kg) : "—" }),
+            h("span", { class: "volume-week-label", text: label }),
+            h("span", { class: "volume-workout-count", text: week.workout_count ? week.workout_count + (week.workout_count === 1 ? " session" : " sessions") : "No sessions" }));
+          chart.append(bar);
+        }
+
+        const prs = el("pr-list");
+        prs.textContent = "";
+        if (!data.personal_records.length) {
+          prs.append(h("article", { class: "panel progress-empty" }, h("p", { class: "empty", text: "Your estimated records will appear after you log a workout." })));
+        } else {
+          for (const record of data.personal_records) {
+            prs.append(h("article", { class: "panel progress-pr-card" },
+              h("span", { class: "progress-pr-tag", text: "ESTIMATED 1RM" }),
+              h("h3", { text: record.exercise_name }),
+              h("strong", { class: "progress-pr-value", text: kg(record.estimated_1rm_kg) }),
+              h("p", { text: record.weight_kg + " kg × " + record.reps + " reps · " + Shell.formatDay(record.achieved_on) })));
+          }
+        }
+
+        const recent = el("recent-list");
+        recent.textContent = "";
+        if (!data.recent_workouts.length) {
+          recent.append(h("p", { class: "empty", text: "No sessions to show yet." }));
+          return;
+        }
+        for (const workout of data.recent_workouts) {
+          recent.append(h("div", { class: "progress-recent-row" },
+            h("strong", { text: Shell.formatDay(workout.training_date) }),
+            h("span", { text: workout.entries.map((entry) => entry.exercise_name).join(" · ") || "No exercises" }),
+            h("span", { class: "progress-recent-volume", text: kg(workout.total_volume_kg) })));
+        }
+      }
+
+      try {
+        render(await API.request("/client/progress"));
+      } catch (err) {
+        const notice = el("notice");
+        notice.className = "notice class-notice class-notice-error";
+        notice.hidden = false;
+        notice.textContent = err.message || "Could not load progress.";
+      }
+    })();
+  </script>
+</body>
+</html>

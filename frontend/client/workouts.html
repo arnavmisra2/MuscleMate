@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuscleMate | Workouts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/app.css">
+</head>
+<body>
+  <div id="app-root"></div>
+  <script src="/web/shared/js/api.js"></script>
+  <script src="/web/shared/js/shell.js"></script>
+  <script>
+    (async function () {
+      const { content } = await Shell.mount({ role: "client", active: "workouts", title: "Workouts" });
+      const h = Shell.h;
+      const today = new Date();
+      const todayValue = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, "0"), String(today.getDate()).padStart(2, "0")].join("-");
+      content.innerHTML = `
+        <div class="page-head"><div><p class="section-kicker">LOG YOUR TRAINING</p><h2 class="greeting">Workouts</h2><p class="lead">Record your lifts and keep a clear history of each session.</p></div><a class="btn" href="/web/client/progress.html">View progress</a></div>
+        <div id="notice" hidden></div>
+        <section class="panel workout-form-panel">
+          <div class="panel-heading"><div><p class="section-kicker">NEW SESSION</p><h2>Log a workout</h2></div></div>
+          <form class="workout-form" id="workout-form">
+            <label class="workout-date-field">Training date<input type="date" id="training-date" required></label>
+            <div class="workout-entry-heading"><h3>Exercises</h3><button type="button" class="btn btn-small" id="add-exercise">+ Add exercise</button></div>
+            <div class="workout-entry-list" id="exercise-list"></div>
+            <label class="workout-notes-field">Session notes <span class="help">Optional</span><textarea id="workout-notes" rows="2" maxlength="500" placeholder="How did the session feel?"></textarea></label>
+            <p class="help workout-form-help">Estimated 1RM is most useful with lower-rep sets. Volume is sets × reps × weight; use 0 kg for bodyweight movements.</p>
+            <button type="submit" class="btn btn-primary" id="save-workout">Save workout</button>
+          </form>
+        </section>
+        <section class="workout-history-section"><div class="panel-heading"><div><p class="section-kicker">YOUR LOG</p><h2>Recent workouts</h2></div><span class="count" id="workout-count"></span></div><div id="workout-list" class="workout-history-list"></div></section>`;
+
+      const el = (id) => document.getElementById(id);
+      el("training-date").value = todayValue;
+      const list = el("exercise-list");
+
+      function addExercise() {
+        const row = h("div", { class: "workout-entry-row" },
+          h("label", {}, h("span", { text: "Exercise" }), h("input", { name: "exercise_name", maxlength: "100", required: "", placeholder: "e.g. Bench press" })),
+          h("label", {}, h("span", { text: "Sets" }), h("input", { name: "sets", type: "number", min: "1", max: "30", step: "1", value: "3", required: "" })),
+          h("label", {}, h("span", { text: "Reps" }), h("input", { name: "reps", type: "number", min: "1", max: "100", step: "1", value: "8", required: "" })),
+          h("label", {}, h("span", { text: "Weight (kg)" }), h("input", { name: "weight_kg", type: "number", min: "0", max: "1000", step: "0.5", value: "0", required: "" })),
+          h("button", { type: "button", class: "btn btn-small workout-remove", text: "Remove", "aria-label": "Remove exercise" }));
+        row.querySelector(".workout-remove").addEventListener("click", () => {
+          if (list.children.length > 1) row.remove();
+          else showNotice("Keep at least one exercise in the session.", "error");
+        });
+        list.append(row);
+      }
+
+      function showNotice(message, kind = "info") {
+        const box = el("notice");
+        box.className = "notice class-notice class-notice-" + kind;
+        box.hidden = !message;
+        box.textContent = message || "";
+      }
+
+      function kg(value) { return new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value) + " kg"; }
+
+      function render(items, total) {
+        el("workout-count").textContent = total + (total === 1 ? " session" : " sessions");
+        const holder = el("workout-list");
+        holder.textContent = "";
+        if (!items.length) {
+          holder.append(h("section", { class: "panel workout-empty" }, h("p", { class: "empty", text: "No workouts logged yet. Add your first session above." })));
+          return;
+        }
+        for (const workout of items) {
+          const entries = workout.entries.map((entry) => h("div", { class: "workout-log-entry" },
+            h("div", {}, h("strong", { text: entry.exercise_name }), h("span", { class: "cell-sub", text: entry.sets + " sets · " + entry.reps + " reps · " + kg(entry.weight_kg) })),
+            h("div", { class: "workout-entry-stats" }, h("span", { text: "e1RM " + kg(entry.estimated_1rm_kg) }), h("span", { text: "Volume " + kg(entry.volume_kg) }))));
+          holder.append(h("article", { class: "panel workout-log-card" },
+            h("div", { class: "workout-log-head" }, h("h3", { text: Shell.formatDay(workout.training_date) }), h("span", { class: "class-pill class-pill-booked", text: kg(workout.total_volume_kg) + " total volume" })),
+            h("div", { class: "workout-log-entries" }, entries),
+            workout.notes ? h("p", { class: "workout-log-notes", text: workout.notes }) : null));
+        }
+      }
+
+      async function load() {
+        try {
+          const data = await API.request("/client/workouts");
+          render(data.items, data.total);
+        } catch (err) {
+          showNotice(err.message || "Could not load workouts.", "error");
+        }
+      }
+
+      el("add-exercise").addEventListener("click", addExercise);
+      el("workout-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const button = el("save-workout");
+        button.disabled = true;
+        const entries = [...list.querySelectorAll(".workout-entry-row")].map((row) => ({
+          exercise_name: row.querySelector('[name="exercise_name"]').value.trim(),
+          sets: Number(row.querySelector('[name="sets"]').value),
+          reps: Number(row.querySelector('[name="reps"]').value),
+          weight_kg: Number(row.querySelector('[name="weight_kg"]').value),
+        }));
+        try {
+          await API.request("/client/workouts", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ training_date: el("training-date").value, notes: el("workout-notes").value, entries }),
+          });
+          showNotice("Workout saved. Your progress is updated.", "success");
+          el("workout-form").reset();
+          el("training-date").value = todayValue;
+          list.textContent = "";
+          addExercise();
+          await load();
+        } catch (err) {
+          showNotice(err.message || "Could not save this workout.", "error");
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      addExercise();
+      await load();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuscleMate | Training plans</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/app.css">
+</head>
+<body>
+  <div id="app-root"></div>
+  <script src="/web/shared/js/api.js"></script>
+  <script src="/web/shared/js/shell.js"></script>
+  <script>
+    (async function () {
+      const { content } = await Shell.mount({ role: "client", active: "plans", title: "Training plans" });
+      const h = Shell.h;
+      content.innerHTML = `
+        <div class="page-head"><div><p class="section-kicker">PICK YOUR ROUTE</p><h2 class="greeting">Training plans</h2><p class="lead">Follow a challenge or build a plan around your own training.</p></div><button type="button" class="btn btn-primary" id="open-builder">+ Create my plan</button></div>
+        <div id="notice" hidden></div>
+        <section id="following-panel" class="panel plan-following-panel" hidden></section>
+        <section class="panel plan-builder-panel" id="builder-panel" hidden>
+          <div class="panel-heading"><div><p class="section-kicker">YOUR PROGRAM</p><h2>Build a training plan</h2></div><button type="button" class="btn btn-small" id="close-builder">Close</button></div>
+          <form id="plan-form" class="plan-form">
+            <div class="plan-form-grid">
+              <label>Plan name<input id="plan-name" maxlength="100" required placeholder="e.g. Four day strength split"></label>
+              <label>Training goal<input id="plan-goal" maxlength="100" value="General strength" required></label>
+              <label>Plan length (days)<input id="plan-duration" type="number" min="1" max="365" value="28" required></label>
+            </div>
+            <label class="plan-description-field">Description<textarea id="plan-description" rows="2" maxlength="2000" placeholder="What is this plan for?"></textarea></label>
+            <div class="plan-day-builder-heading"><div><h3>Scheduled days</h3><p class="help">Add the training and rest days you want to use. Unlisted days stay open.</p></div><button type="button" class="btn btn-small" id="add-plan-day">+ Add day</button></div>
+            <div class="plan-builder-days" id="plan-builder-days"></div>
+            <button type="submit" class="btn btn-primary" id="save-plan">Save my plan</button>
+          </form>
+        </section>
+        <section class="plan-library-section"><div class="panel-heading"><div><p class="section-kicker">PLAN LIBRARY</p><h2>Choose a plan</h2></div><span class="count" id="plan-count"></span></div><div class="plan-card-grid" id="plan-list"></div></section>`;
+
+      const el = (id) => document.getElementById(id);
+      const dayBuilder = el("plan-builder-days");
+
+      function showNotice(message, kind = "info") {
+        const box = el("notice");
+        box.className = "notice class-notice class-notice-" + kind;
+        box.hidden = !message;
+        box.textContent = message || "";
+      }
+
+      function addExerciseRow(holder) {
+        const row = h("div", { class: "plan-exercise-editor" },
+          h("label", {}, h("span", { text: "Exercise" }), h("input", { name: "exercise_name", maxlength: "100", placeholder: "e.g. Squat" })),
+          h("label", {}, h("span", { text: "Sets" }), h("input", { name: "sets", type: "number", min: "1", max: "30", value: "3" })),
+          h("label", {}, h("span", { text: "Reps" }), h("input", { name: "reps", maxlength: "30", placeholder: "8–10" })),
+          h("label", {}, h("span", { text: "Rest (sec)" }), h("input", { name: "rest_seconds", type: "number", min: "0", max: "900", placeholder: "90" })),
+          h("button", { type: "button", class: "btn btn-small plan-remove-exercise", text: "Remove", "aria-label": "Remove exercise" }));
+        row.querySelector("button").addEventListener("click", () => row.remove());
+        holder.append(row);
+      }
+
+      function addPlanDay() {
+        const dayNumber = Math.min(365, Math.max(0, ...[...dayBuilder.querySelectorAll('[name="day_number"]')].map((input) => Number(input.value) || 0)) + 1);
+        const article = h("article", { class: "plan-builder-day" });
+        article.append(h("div", { class: "plan-builder-day-head" },
+          h("label", {}, h("span", { text: "Program day" }), h("input", { name: "day_number", type: "number", min: "1", max: "365", value: String(dayNumber), required: "" })),
+          h("label", {}, h("span", { text: "Day title" }), h("input", { name: "title", maxlength: "100", value: "Workout day", required: "" })),
+          h("label", {}, h("span", { text: "Focus" }), h("input", { name: "focus", maxlength: "120", placeholder: "e.g. Upper body" })),
+          h("label", { class: "plan-rest-toggle" }, h("input", { name: "is_rest_day", type: "checkbox" }), h("span", { text: "Rest day" })),
+          h("button", { type: "button", class: "btn btn-small plan-remove-day", text: "Remove day" })));
+        const noteLabel = h("label", { class: "plan-day-notes" }, h("span", { text: "Day notes" }), h("textarea", { name: "day_notes", rows: "2", maxlength: "1000", placeholder: "Warm-up, cues, or reminders" }));
+        const exerciseSection = h("div", { class: "plan-day-exercises" },
+          h("div", { class: "plan-day-exercise-heading" }, h("strong", { text: "Exercises" }), h("button", { type: "button", class: "btn btn-small add-plan-exercise", text: "+ Add exercise" })),
+          h("div", { class: "plan-exercise-list" }));
+        article.append(noteLabel, exerciseSection);
+        article.querySelector(".plan-remove-day").addEventListener("click", () => article.remove());
+        article.querySelector(".add-plan-exercise").addEventListener("click", () => addExerciseRow(article.querySelector(".plan-exercise-list")));
+        addExerciseRow(article.querySelector(".plan-exercise-list"));
+        dayBuilder.append(article);
+      }
+
+      function renderDay(day) {
+        const summary = h("summary", {},
+          h("strong", { text: "Day " + day.day_number + " · " + day.title }),
+          h("span", { text: day.is_rest_day ? "Rest / recovery" : day.focus || "Training" }));
+        const detail = h("details", { class: "plan-day-detail" }, summary);
+        if (day.notes) detail.append(h("p", { class: "plan-day-copy", text: day.notes }));
+        if (day.exercises.length) {
+          for (const exercise of day.exercises) {
+            const prescription = exercise.sets + " sets × " + exercise.reps + " reps" + (exercise.rest_seconds !== null ? " · " + exercise.rest_seconds + " sec rest" : "");
+            detail.append(h("div", { class: "plan-prescription" }, h("strong", { text: exercise.exercise_name }), h("span", { text: prescription }), exercise.notes ? h("small", { text: exercise.notes }) : null));
+          }
+        } else if (!day.is_rest_day) {
+          detail.append(h("p", { class: "plan-day-copy", text: "No exercises listed for this day." }));
+        }
+        return detail;
+      }
+
+      function renderFollowing(following) {
+        const panel = el("following-panel");
+        panel.textContent = "";
+        panel.hidden = !following;
+        if (!following) return;
+        const plan = following.plan;
+        const current = plan.days.find((day) => day.day_number === following.current_day);
+        panel.append(h("div", { class: "plan-following-copy" },
+          h("p", { class: "section-kicker", text: following.completed ? "CHALLENGE COMPLETE" : "YOU ARE FOLLOWING" }),
+          h("h2", { text: plan.name }),
+          h("p", { class: "plan-following-meta", text: following.completed ? "You completed the " + plan.duration_days + " day plan." : "Day " + following.current_day + " of " + plan.duration_days + " · Started " + Shell.formatDay(following.started_on) }),
+          h("p", { class: "plan-switch-note", text: "Following another plan restarts its day count." })),
+          h("div", { class: "plan-today-card" },
+            h("span", { class: "progress-pr-tag", text: "TODAY’S SCHEDULE" }),
+            h("h3", { text: current ? current.title : "No scheduled workout" }),
+            h("p", { text: current ? (current.focus || (current.is_rest_day ? "Recovery day" : "Follow your planned session")) : "Use this day for recovery or your usual training." }),
+            current ? renderDay(current) : null),
+          h("button", { type: "button", class: "btn btn-small plan-stop-button", text: "Stop following" }));
+        panel.querySelector(".plan-stop-button").addEventListener("click", async () => {
+          if (!confirm("Stop following this plan? Your workout log will stay saved.")) return;
+          try {
+            await API.request("/client/plans/following", { method: "DELETE" });
+            showNotice("You stopped following the plan. Your workout history is unchanged.", "success");
+            await load();
+          } catch (err) { showNotice(err.message || "Could not stop the plan.", "error"); }
+        });
+      }
+
+      function renderPlans(items, following) {
+        el("plan-count").textContent = items.length + (items.length === 1 ? " plan" : " plans");
+        const holder = el("plan-list");
+        holder.textContent = "";
+        if (!items.length) {
+          holder.append(h("article", { class: "panel plan-empty" },
+            h("div", {},
+              h("p", { class: "empty", text: "No challenge templates have been imported yet." }),
+              h("p", { class: "plan-empty-help", text: "The PDF needs to be added to the project before its workouts can appear here. You can create your own plan now." })),
+            h("button", { type: "button", class: "btn btn-primary", text: "Create my plan", onclick: () => openBuilder() })));
+          return;
+        }
+        for (const plan of items) {
+          const card = h("article", { class: "panel plan-library-card" },
+            h("div", { class: "plan-card-top" },
+              h("span", { class: plan.is_template ? "plan-type-tag" : "plan-type-tag plan-type-custom", text: plan.is_template ? "CHALLENGE / GYM PLAN" : "YOUR PLAN" }),
+              h("span", { class: "plan-duration", text: plan.duration_days + " days" })),
+            h("h3", { text: plan.name }),
+            h("p", { class: "plan-card-description", text: plan.description || "A structured training schedule ready to follow." }),
+            h("div", { class: "plan-card-meta" }, h("span", { text: plan.goal }), h("span", { text: plan.day_count + " scheduled days" }), h("span", { text: plan.exercise_count + " exercises" })));
+          const preview = h("details", { class: "plan-preview" }, h("summary", { text: "Preview schedule" }), h("div", { class: "plan-preview-body" }));
+          preview.addEventListener("toggle", async () => {
+            if (!preview.open || preview.dataset.loaded === "true") return;
+            const body = preview.querySelector(".plan-preview-body");
+            body.textContent = "";
+            body.append(h("p", { class: "help", text: "Loading schedule…" }));
+            try {
+              const detail = await API.request("/client/plans/" + plan.id);
+              body.textContent = "";
+              if (!detail.days.length) body.append(h("p", { class: "empty", text: "No schedule details available yet." }));
+              for (const day of detail.days) body.append(renderDay(day));
+              preview.dataset.loaded = "true";
+            } catch (err) { body.textContent = err.message || "Could not load the schedule."; }
+          });
+          card.append(preview);
+          const isCurrent = following && following.plan.id === plan.id && !following.completed;
+          const button = h("button", { type: "button", class: isCurrent ? "btn plan-follow-button is-current" : "btn btn-primary plan-follow-button", text: isCurrent ? "Following this plan" : following && following.plan.id === plan.id ? "Restart this plan" : "Follow this plan" });
+          button.disabled = Boolean(isCurrent);
+          button.addEventListener("click", async () => {
+            if (following && following.plan.id !== plan.id && !confirm("Switch to this plan and restart your current plan’s day count?")) return;
+            if (following && following.plan.id === plan.id && !confirm("Restart this plan from day one?")) return;
+            button.disabled = true;
+            try {
+              await API.request("/client/plans/" + plan.id + "/follow", { method: "POST" });
+              showNotice("You’re following “" + plan.name + "”.", "success");
+              await load();
+            } catch (err) { showNotice(err.message || "Could not follow this plan.", "error"); }
+            finally { button.disabled = false; }
+          });
+          card.append(button);
+          holder.append(card);
+        }
+      }
+
+      async function load() {
+        try {
+          const [library, following] = await Promise.all([
+            API.request("/client/plans"),
+            API.request("/client/plans/following"),
+          ]);
+          renderFollowing(following);
+          renderPlans(library.items, following);
+        } catch (err) { showNotice(err.message || "Could not load training plans.", "error"); }
+      }
+
+      function openBuilder() {
+        el("builder-panel").hidden = false;
+        el("open-builder").hidden = true;
+        el("builder-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      function closeBuilder() {
+        el("builder-panel").hidden = true;
+        el("open-builder").hidden = false;
+      }
+
+      el("open-builder").addEventListener("click", openBuilder);
+      el("close-builder").addEventListener("click", closeBuilder);
+      el("add-plan-day").addEventListener("click", addPlanDay);
+      el("plan-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const durationDays = Number(el("plan-duration").value);
+        const days = [...dayBuilder.querySelectorAll(".plan-builder-day")].map((article) => ({
+          day_number: Number(article.querySelector('[name="day_number"]').value),
+          title: article.querySelector('[name="title"]').value.trim(),
+          focus: article.querySelector('[name="focus"]').value.trim(),
+          is_rest_day: article.querySelector('[name="is_rest_day"]').checked,
+          notes: article.querySelector('[name="day_notes"]').value.trim(),
+          exercises: [...article.querySelectorAll(".plan-exercise-editor")].map((row) => ({
+            exercise_name: row.querySelector('[name="exercise_name"]').value.trim(),
+            sets: Number(row.querySelector('[name="sets"]').value),
+            reps: row.querySelector('[name="reps"]').value.trim(),
+            rest_seconds: row.querySelector('[name="rest_seconds"]').value === "" ? null : Number(row.querySelector('[name="rest_seconds"]').value),
+          })).filter((exercise) => exercise.exercise_name),
+        }));
+        const payload = {
+          name: el("plan-name").value.trim(),
+          goal: el("plan-goal").value.trim(),
+          description: el("plan-description").value.trim(),
+          duration_days: durationDays,
+          days,
+        };
+        const save = el("save-plan");
+        save.disabled = true;
+        try {
+          await API.request("/client/plans", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+          showNotice("Your plan was saved. You can follow it whenever you’re ready.", "success");
+          el("plan-form").reset();
+          el("plan-duration").value = "28";
+          dayBuilder.textContent = "";
+          closeBuilder();
+          await load();
+        } catch (err) { showNotice(err.message || "Could not save your plan.", "error"); }
+        finally { save.disabled = false; }
+      });
+
+      await load();
+    })();
+  </script>
+</body>
+</html>

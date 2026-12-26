@@ -1,7 +1,12 @@
 venv/
+# Local credentials and machine-specific environment files.
 .env
+.env.*
+!backend/.env.example
 __pycache__/
 *.db
 
 __pycache__/
 *.pyc
+
+.env

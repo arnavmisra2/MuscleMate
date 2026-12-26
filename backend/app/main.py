@@ -15,15 +15,23 @@ from app.routers.client import qr as client_qr
 from app.routers.client import attendance as client_attendance
 from app.routers.client import classes as client_classes
 from app.routers.client import trainer as client_trainer
+from app.routers.client import workouts as client_workouts
+from app.routers.client import progress as client_progress
+from app.routers.client import workout_plans as client_workout_plans
+from app.routers.client import nutrition as client_nutrition
 from app.routers.trainer import clients as trainer_clients
+from app.routers.trainer import progress as trainer_progress
 from app import models  # noqa: F401
 from app.core.deps import require_role
-from app.database import Base, engine
+from app.database import Base, SessionLocal, engine
+from app.seed.nutrition_foods import seed_default_foods
 from app.models.user import Role, User
 from app.routers import auth
 
 # Temporary: replaced by Alembic migrations in week 4.
 Base.metadata.create_all(bind=engine)
+with SessionLocal() as db:
+    seed_default_foods(db)
 
 app = FastAPI(title="MuscleMate")
 app.include_router(auth.router)
@@ -40,6 +48,11 @@ app.include_router(client_classes.router)
 app.include_router(owner_trainers.router)
 app.include_router(client_trainer.router)
 app.include_router(trainer_clients.router)
+app.include_router(client_workouts.router)
+app.include_router(client_progress.router)
+app.include_router(client_workout_plans.router)
+app.include_router(client_nutrition.router)
+app.include_router(trainer_progress.router)
 
 # Serve the frontend folder at /web
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"

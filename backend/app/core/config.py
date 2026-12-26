@@ -18,3 +18,5 @@ settings = Settings()
 # Stop immediately if the secret is missing, rather than failing in a confusing way later.
 if not settings.SECRET_KEY:
     raise RuntimeError("SECRET_KEY is missing. Add it to backend/.env")
+if len(settings.SECRET_KEY.encode("utf-8")) < 32:
+    raise RuntimeError("SECRET_KEY must contain at least 32 characters. Generate a new random key.")

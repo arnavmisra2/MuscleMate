@@ -1,0 +1,18 @@
+warning: in the working copy of '.gitignore', LF will be replaced by CRLF the next time Git touches it
+[1mdiff --git a/.gitignore b/.gitignore[m
+[1mindex f03802b..3d36654 100644[m
+[1m--- a/.gitignore[m
+[1m+++ b/.gitignore[m
+[36m@@ -1,7 +1,12 @@[m
+ venv/[m
+[32m+[m[32m# Local credentials and machine-specific environment files.[m
+ .env[m
+[32m+[m[32m.env.*[m
+[32m+[m[32m!backend/.env.example[m
+ __pycache__/[m
+ *.db[m
+ [m
+ __pycache__/[m
+ *.pyc[m
+[32m+[m
+[32m+[m[32m.env[m

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuscleMate | Client progress</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/app.css">
+</head>
+<body>
+  <div id="app-root"></div>
+  <script src="/web/shared/js/api.js"></script>
+  <script src="/web/shared/js/shell.js"></script>
+  <script>
+    (async function () {
+      const { content } = await Shell.mount({ role: "trainer", active: "clients", title: "Client progress" });
+      const h = Shell.h;
+      const clientId = Number(new URLSearchParams(location.search).get("id"));
+      content.innerHTML = `
+        <div class="page-head"><div><p class="section-kicker">ASSIGNED CLIENT</p><h2 class="greeting" id="client-heading">Client progress</h2><p class="lead">A view of logged strength sessions and estimated lifting records.</p></div><a class="btn" href="/web/trainer/clients.html">Back to clients</a></div>
+        <div id="notice" hidden></div>
+        <section class="panel progress-volume-panel"><div class="panel-heading"><div><p class="section-kicker">LAST 8 WEEKS</p><h2>Weekly training volume</h2></div><p class="help">Total kg moved across logged sets</p></div><div class="volume-chart" id="volume-chart"></div></section>
+        <section class="progress-pr-section"><div class="panel-heading"><div><p class="section-kicker">ALL TIME</p><h2>Estimated personal records</h2></div><span class="count" id="workout-total"></span></div><p class="help progress-estimate-note">Estimated 1RM is a prediction from a logged set, not a tested maximum.</p><div class="progress-pr-grid" id="pr-list"></div></section>
+        <section class="panel progress-recent-panel"><div class="panel-heading"><div><p class="section-kicker">RECENT SESSIONS</p><h2>Latest workouts</h2></div></div><div id="recent-list"></div></section>`;
+
+      const el = (id) => document.getElementById(id);
+      const kg = (value) => new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value) + " kg";
+      function showError(message) {
+        const notice = el("notice");
+        notice.className = "notice class-notice class-notice-error";
+        notice.hidden = false;
+        notice.textContent = message;
+      }
+      function render(data) {
+        el("workout-total").textContent = data.total_workouts + (data.total_workouts === 1 ? " workout logged" : " workouts logged");
+        const chart = el("volume-chart");
+        const maximum = Math.max(1, ...data.weekly_volume.map((week) => week.total_volume_kg));
+        for (const week of data.weekly_volume) {
+          const percent = week.total_volume_kg ? Math.max(5, Math.round((week.total_volume_kg / maximum) * 100)) : 0;
+          const label = new Date(week.week_start + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" });
+          chart.append(h("div", { class: "volume-week", title: label + ": " + kg(week.total_volume_kg) },
+            h("div", { class: "volume-bar-track" }, h("div", { class: "volume-bar", style: "height:" + percent + "%" })),
+            h("strong", { class: "volume-value", text: week.total_volume_kg ? kg(week.total_volume_kg) : "—" }),
+            h("span", { class: "volume-week-label", text: label }),
+            h("span", { class: "volume-workout-count", text: week.workout_count ? week.workout_count + (week.workout_count === 1 ? " session" : " sessions") : "No sessions" })));
+        }
+        const prs = el("pr-list");
+        if (!data.personal_records.length) prs.append(h("article", { class: "panel progress-empty" }, h("p", { class: "empty", text: "No logged lifts yet." })));
+        for (const record of data.personal_records) {
+          prs.append(h("article", { class: "panel progress-pr-card" },
+            h("span", { class: "progress-pr-tag", text: "ESTIMATED 1RM" }),
+            h("h3", { text: record.exercise_name }),
+            h("strong", { class: "progress-pr-value", text: kg(record.estimated_1rm_kg) }),
+            h("p", { text: record.weight_kg + " kg × " + record.reps + " reps · " + Shell.formatDay(record.achieved_on) })));
+        }
+        const recent = el("recent-list");
+        if (!data.recent_workouts.length) recent.append(h("p", { class: "empty", text: "No sessions to show yet." }));
+        for (const workout of data.recent_workouts) {
+          recent.append(h("div", { class: "progress-recent-row" },
+            h("strong", { text: Shell.formatDay(workout.training_date) }),
+            h("span", { text: workout.entries.map((entry) => entry.exercise_name).join(" · ") || "No exercises" }),
+            h("span", { class: "progress-recent-volume", text: kg(workout.total_volume_kg) })));
+        }
+      }
+
+      if (!Number.isSafeInteger(clientId) || clientId < 1) {
+        showError("Choose a client from your roster to view progress.");
+        return;
+      }
+      try {
+        const [clients, progress] = await Promise.all([
+          API.request("/trainer/clients"),
+          API.request("/trainer/clients/" + clientId + "/progress"),
+        ]);
+        const client = clients.clients.find((item) => item.id === clientId);
+        if (!client) throw new Error("This client is not on your roster.");
+        el("client-heading").textContent = client.name + "’s progress";
+        render(progress);
+      } catch (err) {
+        showError(err.message || "Could not load this client’s progress.");
+      }
+    })();
+  </script>
+</body>
+</html>

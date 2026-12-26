@@ -23,14 +23,22 @@ const NAV = {
     { key: "qr", label: "My QR code", href: "/web/client/qr.html" },
     { key: "classes", label: "Classes", href: "/web/client/classes.html" },
     { key: "trainer", label: "My trainer", href: "/web/client/trainer.html" },
-    { key: "workouts", label: "Workouts" },
-    { key: "progress", label: "Progress" },
-    { key: "nutrition", label: "Nutrition" },
+    { key: "plans", label: "Training plans", href: "/web/client/plans.html" },
+    { key: "workouts", label: "Workouts", href: "/web/client/workouts.html" },
+    { key: "progress", label: "Progress", href: "/web/client/progress.html" },
+    { key: "nutrition", label: "Nutrition", href: "/web/client/nutrition.html" },
     { key: "assistant", label: "AI assistant" },
   ],
 };
 
 const ROLE_LABEL = { owner: "Gym owner", trainer: "Trainer", client: "Member" };
+const CLIENT_QUICK_NAV = [
+  { key: "dashboard", label: "Home", icon: "⌂", href: "/web/client/dashboard.html" },
+  { key: "qr", label: "QR", icon: "▦", href: "/web/client/qr.html" },
+  { key: "workouts", label: "Lift", icon: "↗", href: "/web/client/workouts.html" },
+  { key: "nutrition", label: "Food", icon: "◉", href: "/web/client/nutrition.html" },
+  { key: "classes", label: "Classes", icon: "▤", href: "/web/client/classes.html" },
+];
 
 const Shell = {
   // created_at values come from the server as UTC without a timezone marker.
@@ -83,6 +91,9 @@ const Shell = {
           : `<li><span class="soon" aria-disabled="true">${item.label}<span class="soon-tag">Soon</span></span></li>`
       )
       .join("");
+    const quickNav = role === "client"
+      ? `<nav class="mobile-client-nav" aria-label="Quick member navigation">${CLIENT_QUICK_NAV.map((item) => `<a href="${item.href}"${item.key === active ? ' aria-current="page"' : ""}><span class="mobile-client-nav-icon" aria-hidden="true">${item.icon}</span><span>${item.label}</span></a>`).join("")}</nav>`
+      : "";
 
     const root = document.getElementById("app-root");
     root.className = "app";
@@ -103,7 +114,8 @@ const Shell = {
           <h1 id="page-title"></h1>
         </header>
         <main class="content" id="content"></main>
-      </div>`;
+      </div>
+      ${quickNav}`;
 
     // User-supplied text always goes in through textContent, never innerHTML.
     root.querySelector("#side-user").textContent = user.name;

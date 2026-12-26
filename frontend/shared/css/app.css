@@ -119,6 +119,7 @@
 
 /* ---------- phones: sidebar slides in ---------- */
 .backdrop { display: none; }
+.mobile-client-nav { display: none; }
 
 @media (max-width: 860px) {
   .app { grid-template-columns: 1fr; }
@@ -729,6 +730,250 @@ dialog.wide { width: min(720px, calc(100vw - 32px)); }
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* ---------- Workout logging and strength progress ---------- */
+.workout-form-panel { margin-top: 14px; }
+.workout-form-panel .panel-heading, .progress-volume-panel .panel-heading, .progress-recent-panel .panel-heading { margin-bottom: 12px; }
+.workout-form-panel .panel-heading h2, .progress-volume-panel .panel-heading h2, .progress-recent-panel .panel-heading h2 { margin: 0; color: #f0f3ed; font-size: 1.2rem; }
+.workout-form-panel .section-kicker, .workout-history-section .section-kicker, .progress-volume-panel .section-kicker, .progress-pr-section .section-kicker, .progress-recent-panel .section-kicker { margin: 0 0 3px; color: var(--accent); font-size: 0.66rem; letter-spacing: 0.15em; }
+.workout-form { display: grid; gap: 16px; padding: 4px 20px 20px; }
+.workout-form label { display: grid; gap: 6px; color: #aeb9b0; font-size: 0.79rem; font-weight: 600; }
+.workout-form input, .workout-form textarea { width: 100%; min-width: 0; min-height: 39px; padding: 8px 10px; color: var(--text); background: #111715; border: 1px solid #39453f; border-radius: 7px; font: inherit; }
+.workout-form input:focus, .workout-form textarea:focus { outline: 2px solid rgba(197, 243, 68, 0.55); outline-offset: 1px; }
+.workout-date-field { max-width: 230px; }
+.workout-entry-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 -8px; }
+.workout-entry-heading h3 { margin: 0; color: #e8eee7; font-family: "Barlow Condensed", sans-serif; font-size: 1.2rem; }
+.workout-entry-list { display: grid; gap: 9px; }
+.workout-entry-row { display: grid; grid-template-columns: minmax(180px, 1.7fr) repeat(3, minmax(82px, 0.55fr)) auto; align-items: end; gap: 9px; padding: 11px; background: #121816; border: 1px solid #2d3933; border-radius: 8px; }
+.workout-entry-row label { gap: 4px; font-size: 0.7rem; }
+.workout-entry-row input { min-height: 37px; padding: 7px 8px; font-size: 0.83rem; }
+.workout-remove { margin-bottom: 1px; }
+.workout-notes-field { max-width: 700px; }
+.workout-notes-field .help { display: inline; margin: 0 0 0 5px; font-weight: 400; }
+.workout-form-help { margin: -8px 0 0; }
+.workout-form > .btn { justify-self: start; }
+.workout-history-section, .progress-pr-section { margin-top: 28px; }
+.workout-history-section > .panel-heading, .progress-pr-section > .panel-heading { margin-bottom: 12px; }
+.workout-history-section > .panel-heading h2, .progress-pr-section > .panel-heading h2 { margin: 0; color: #f0f3ed; font-size: 1.3rem; }
+.workout-history-list { display: grid; gap: 10px; }
+.workout-log-card { margin: 0; padding: 16px 18px; }
+.workout-log-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.workout-log-head h3 { margin: 0; color: #f0f3ed; font-family: "Barlow Condensed", sans-serif; font-size: 1.35rem; }
+.workout-log-entries { display: grid; gap: 0; margin-top: 8px; }
+.workout-log-entry { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #2a342f; }
+.workout-log-entry strong { display: block; color: #e7ede5; font-size: 0.86rem; }
+.workout-log-entry .cell-sub { display: block; margin-top: 3px; }
+.workout-entry-stats { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px 14px; color: #a8b4aa; font-size: 0.75rem; }
+.workout-entry-stats span:first-child { color: var(--accent); font-weight: 700; }
+.workout-log-notes { margin: 8px 0 0; padding-top: 10px; color: #9ba69f; border-top: 1px solid #2a342f; font-size: 0.82rem; }
+.workout-empty, .progress-empty { grid-column: 1 / -1; margin: 0; padding: 8px 16px; }
+.progress-volume-panel { margin-top: 14px; padding: 18px 20px 16px; }
+.progress-volume-panel > .panel-heading { align-items: flex-end; }
+.progress-volume-panel > .panel-heading .help { margin: 0; }
+.volume-chart { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); align-items: end; gap: 8px; min-height: 224px; padding: 14px 2px 0; border-bottom: 1px solid #344039; }
+.volume-week { display: grid; grid-template-rows: 1fr auto auto auto; justify-items: center; min-width: 0; height: 205px; gap: 4px; text-align: center; }
+.volume-bar-track { display: flex; align-items: flex-end; justify-content: center; width: min(100%, 44px); min-height: 80px; overflow: hidden; background: #202a25; border-radius: 5px 5px 0 0; }
+.volume-bar { width: 100%; min-height: 3px; background: linear-gradient(180deg, #d5ff65, #86ae26); border-radius: 5px 5px 0 0; transition: height 350ms ease; }
+.volume-value { color: #e2e9df; font-size: 0.68rem; white-space: nowrap; }
+.volume-week-label { color: #bac4bc; font-size: 0.73rem; }
+.volume-workout-count { color: #79867c; font-size: 0.63rem; }
+.progress-estimate-note { margin: -2px 0 12px; }
+.progress-pr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.progress-pr-card { min-width: 0; margin: 0; padding: 15px 16px; }
+.progress-pr-tag { color: var(--accent); font-size: 0.61rem; font-weight: 800; letter-spacing: 0.13em; }
+.progress-pr-card h3 { margin: 6px 0 1px; overflow-wrap: anywhere; color: #e8eee7; font-family: "Barlow Condensed", sans-serif; font-size: 1.24rem; }
+.progress-pr-value { display: block; color: #f4f7ef; font-family: "Barlow Condensed", sans-serif; font-size: 2.15rem; line-height: 1.05; }
+.progress-pr-card p { margin: 7px 0 0; color: #98a49a; font-size: 0.7rem; }
+.progress-recent-panel { margin-top: 20px; padding: 18px 20px; }
+.progress-recent-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) 90px; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid #2b3530; font-size: 0.78rem; }
+.progress-recent-row strong { color: #e3eae1; }
+.progress-recent-row > span:nth-child(2) { overflow: hidden; color: #a2ada4; text-overflow: ellipsis; white-space: nowrap; }
+.progress-recent-volume { color: var(--accent); font-weight: 700; text-align: right; }
+
+/* ---------- Followable and member-created workout plans ---------- */
+.plan-following-panel { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 14px 20px; align-items: start; margin-top: 14px; padding: 20px; background: radial-gradient(ellipse at 5% 0, rgba(197, 243, 68, 0.08), transparent 26rem), linear-gradient(145deg, #1a211f, #141a18); }
+.plan-following-copy .section-kicker { margin: 0 0 4px; color: var(--accent); font-size: 0.66rem; letter-spacing: 0.15em; }
+.plan-following-copy h2 { margin: 0; color: #f2f5ed; font-size: clamp(1.6rem, 3vw, 2.3rem); }
+.plan-following-meta { margin: 6px 0 0; color: #c1cbc2; font-size: 0.86rem; }
+.plan-switch-note { margin: 7px 0 0; color: #849087; font-size: 0.72rem; }
+.plan-today-card { padding: 15px; background: rgba(8, 12, 10, 0.35); border: 1px solid #344039; border-radius: 9px; }
+.plan-today-card h3 { margin: 5px 0 2px; color: #f0f3ed; font-family: "Barlow Condensed", sans-serif; font-size: 1.35rem; }
+.plan-today-card > p { margin: 0 0 7px; color: #9ba69f; font-size: 0.78rem; }
+.plan-stop-button { justify-self: start; }
+.plan-library-section { margin-top: 28px; }
+.plan-library-section > .panel-heading { margin-bottom: 12px; }
+.plan-library-section > .panel-heading h2 { margin: 0; color: #f0f3ed; font-size: 1.35rem; }
+.plan-library-section .section-kicker, .plan-builder-panel .section-kicker { margin: 0 0 3px; color: var(--accent); font-size: 0.66rem; letter-spacing: 0.15em; }
+.plan-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.plan-library-card { min-width: 0; margin: 0; padding: 17px; }
+.plan-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.plan-type-tag { color: var(--accent); font-size: 0.59rem; font-weight: 800; letter-spacing: 0.13em; }
+.plan-type-custom { color: #a8c4ff; }
+.plan-duration { color: #aab5ac; font-size: 0.7rem; }
+.plan-library-card h3 { margin: 8px 0 5px; color: #f2f5ed; font-family: "Barlow Condensed", sans-serif; font-size: 1.55rem; }
+.plan-card-description { min-height: 2.6em; margin: 0; color: #9ba69f; font-size: 0.8rem; line-height: 1.5; }
+.plan-card-meta { display: flex; flex-wrap: wrap; gap: 6px 13px; margin: 12px 0; color: #aeb9b0; font-size: 0.68rem; }
+.plan-card-meta span + span { padding-left: 12px; border-left: 1px solid #3a463f; }
+.plan-follow-button { margin-top: 12px; }
+.plan-follow-button.is-current { color: var(--accent); background: rgba(197, 243, 68, 0.07); border-color: rgba(197, 243, 68, 0.28); }
+.plan-preview { margin-top: 12px; border-top: 1px solid #2d3933; }
+.plan-preview > summary { padding: 10px 0 2px; color: #d6e3cb; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
+.plan-preview-body { display: grid; gap: 5px; max-height: 360px; overflow-y: auto; padding: 8px 0; }
+.plan-day-detail { padding: 8px 10px; background: #131a17; border: 1px solid #2a352f; border-radius: 6px; }
+.plan-day-detail > summary { display: flex; justify-content: space-between; gap: 10px; color: #dce5da; font-size: 0.75rem; cursor: pointer; }
+.plan-day-detail > summary span { color: #9ba69f; text-align: right; }
+.plan-day-copy { margin: 8px 0 2px; color: #aab5ac; font-size: 0.74rem; }
+.plan-prescription { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 7px 0 4px; border-top: 1px solid #26302b; font-size: 0.73rem; }
+.plan-prescription strong { color: #e3eadf; }
+.plan-prescription > span { color: #b7c5b2; }
+.plan-prescription small { grid-column: 1 / -1; color: #8d9a90; }
+.plan-empty { display: flex; align-items: center; justify-content: space-between; gap: 12px; grid-column: 1 / -1; margin: 0; padding: 16px; }
+.plan-empty .empty { margin: 0; }
+.plan-empty-help { margin: 4px 0 0; color: #99a59b; font-size: 0.75rem; }
+.plan-builder-panel { margin-top: 14px; padding: 18px 20px 20px; }
+.plan-builder-panel .panel-heading { margin-bottom: 14px; }
+.plan-builder-panel .panel-heading h2 { margin: 0; color: #f0f3ed; font-size: 1.2rem; }
+.plan-form { display: grid; gap: 14px; }
+.plan-form label { display: grid; gap: 5px; color: #aeb9b0; font-size: 0.76rem; font-weight: 600; }
+.plan-form input, .plan-form textarea { width: 100%; min-width: 0; min-height: 38px; padding: 8px 10px; color: var(--text); background: #111715; border: 1px solid #39453f; border-radius: 7px; font: inherit; }
+.plan-form input:focus, .plan-form textarea:focus { outline: 2px solid rgba(197, 243, 68, 0.55); outline-offset: 1px; }
+.plan-form-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(130px, 0.5fr); gap: 10px; }
+.plan-description-field { max-width: 760px; }
+.plan-day-builder-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 3px; }
+.plan-day-builder-heading h3 { margin: 0; color: #e4eae2; font-family: "Barlow Condensed", sans-serif; font-size: 1.2rem; }
+.plan-day-builder-heading .help { margin: 2px 0 0; }
+.plan-builder-days { display: grid; gap: 9px; }
+.plan-builder-day { min-width: 0; padding: 13px; background: #121816; border: 1px solid #303b35; border-radius: 8px; }
+.plan-builder-day-head { display: grid; grid-template-columns: minmax(90px, 0.35fr) minmax(130px, 1fr) minmax(120px, 0.8fr) auto auto; align-items: end; gap: 9px; }
+.plan-builder-day-head > label:first-child input { max-width: 105px; }
+.plan-rest-toggle { display: flex !important; align-items: center; gap: 6px !important; min-height: 38px; white-space: nowrap; }
+.plan-rest-toggle input { width: 16px; min-height: 16px; accent-color: var(--accent); }
+.plan-day-notes { margin-top: 10px; }
+.plan-day-exercises { margin-top: 10px; }
+.plan-day-exercise-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 7px; color: #dce5da; font-size: 0.77rem; }
+.plan-exercise-list { display: grid; gap: 6px; }
+.plan-exercise-editor { display: grid; grid-template-columns: minmax(150px, 1.5fr) minmax(65px, 0.4fr) minmax(85px, 0.65fr) minmax(95px, 0.7fr) auto; align-items: end; gap: 7px; padding: 8px; background: #0f1412; border: 1px solid #26302b; border-radius: 6px; }
+.plan-exercise-editor label { gap: 3px; font-size: 0.67rem; }
+.plan-exercise-editor input { min-height: 34px; padding: 6px 7px; font-size: 0.78rem; }
+.plan-exercise-editor .btn { min-height: 34px; padding: 6px 8px; }
+.plan-form > #save-plan { justify-self: start; }
+
+/* ---------- Nutrition targets and daily food log ---------- */
+.nutrition-layout { display: grid; grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.1fr); align-items: start; gap: 14px; margin-top: 14px; }
+.nutrition-layout > .panel { min-width: 0; margin: 0; padding: 18px; }
+.nutrition-layout .panel-heading { align-items: flex-start; margin-bottom: 9px; }
+.nutrition-layout .panel-heading h2 { margin: 0; color: #f0f3ed; font-size: 1.2rem; }
+.nutrition-layout .section-kicker { margin: 0 0 3px; color: var(--accent); font-size: 0.66rem; letter-spacing: 0.15em; }
+.nutrition-intro { margin: 0 0 12px; color: #9ba69f; font-size: 0.78rem; }
+.nutrition-form { display: grid; gap: 10px; }
+.nutrition-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.nutrition-form label, .custom-food-form label, .food-search-tools label { display: grid; gap: 5px; color: #aeb9b0; font-size: 0.73rem; font-weight: 600; }
+.nutrition-form input, .nutrition-form select, .custom-food-form input, .food-search-tools input, .food-search-tools select, .nutrition-date-label input { width: 100%; min-width: 0; min-height: 37px; padding: 7px 9px; color: var(--text); background: #111715; border: 1px solid #39453f; border-radius: 7px; font: inherit; }
+.nutrition-form input:focus, .nutrition-form select:focus, .custom-food-form input:focus, .food-search-tools input:focus, .food-search-tools select:focus, .nutrition-date-label input:focus { outline: 2px solid rgba(197, 243, 68, 0.55); outline-offset: 1px; }
+.nutrition-form .help { margin: -2px 0 0; font-size: 0.7rem; }
+.nutrition-form > .btn { justify-self: start; }
+.nutrition-disclaimer { margin: 12px 0 0; padding-top: 10px; color: #7f8b81; border-top: 1px solid #2c3731; font-size: 0.68rem; line-height: 1.5; }
+.nutrition-target-summary { margin-top: 16px; padding: 12px; background: #111715; border: 1px solid #303b35; border-radius: 8px; }
+.nutrition-target-summary > .section-kicker { margin: 0 0 8px; }
+.nutrition-target-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.nutrition-target-card { display: grid; gap: 2px; padding: 9px; background: #19211d; border: 1px solid #2c3731; border-radius: 6px; }
+.nutrition-target-card span { color: #99a69b; font-size: 0.65rem; }
+.nutrition-target-card strong { color: #f0f3ed; font-family: "Barlow Condensed", sans-serif; font-size: 1.25rem; }
+.nutrition-maintenance-note { margin: 8px 0 0; color: #95a095; font-size: 0.69rem; }
+.nutrition-date-label { display: grid; gap: 4px; width: 150px; color: #9ba69f; font-size: 0.68rem; }
+.nutrition-date-label input { min-height: 34px; padding: 6px 8px; }
+.nutrition-totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.nutrition-total { min-width: 0; display: grid; gap: 3px; padding: 9px 8px; background: #111715; border: 1px solid #2d3933; border-radius: 7px; }
+.nutrition-total span { color: #99a69b; font-size: 0.61rem; }
+.nutrition-total strong { overflow-wrap: anywhere; color: #e9eee7; font-size: 0.78rem; }
+.nutrition-target-bars { display: grid; gap: 8px; margin-top: 12px; }
+.nutrition-target-bars > .help { margin: 0; font-size: 0.69rem; }
+.nutrition-progress-label { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; color: #aab5ac; font-size: 0.68rem; }
+.nutrition-progress-label strong { color: #dfe8dd; font-weight: 600; }
+.nutrition-progress-track { height: 7px; overflow: hidden; background: #27312c; border-radius: 99px; }
+.nutrition-progress-fill { display: block; height: 100%; background: linear-gradient(90deg, #89ac2b, #d5ff65); border-radius: inherit; transition: width 240ms ease; }
+.food-search-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; align-items: end; margin-top: 16px; padding-top: 13px; border-top: 1px solid #2c3731; }
+.nutrition-food-note { margin: 7px 0 -2px; color: #7f8b81; font-size: 0.64rem; line-height: 1.4; }
+.food-add-controls { display: grid; grid-template-columns: 82px 105px; gap: 7px; }
+.food-results { display: grid; gap: 6px; max-height: 290px; overflow-y: auto; margin-top: 9px; }
+.food-result { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 9px 10px; background: #111715; border: 1px solid #2b3630; border-radius: 7px; }
+.food-result strong { display: block; color: #e2e9e0; font-size: 0.74rem; }
+.food-result .cell-sub { display: block; margin-top: 3px; color: #89958b; font-size: 0.64rem; line-height: 1.4; }
+.food-source-tag { padding: 3px 6px; color: #c6e77c; background: rgba(197, 243, 68, 0.07); border: 1px solid rgba(197, 243, 68, 0.18); border-radius: 99px; font-size: 0.56rem; white-space: nowrap; }
+.food-source-tag.custom { color: #a8c4ff; background: rgba(131, 173, 255, 0.07); border-color: rgba(131, 173, 255, 0.2); }
+.food-result .btn { min-height: 31px; padding: 5px 9px; font-size: 0.68rem; }
+.custom-food-details { margin-top: 9px; border-top: 1px solid #2c3731; }
+.custom-food-details > summary { padding: 10px 0; color: #d8e4d2; font-size: 0.73rem; font-weight: 700; cursor: pointer; }
+.custom-food-form { display: grid; gap: 8px; padding: 0 0 12px; }
+.custom-food-form > .help { margin: -5px 0 0; font-size: 0.66rem; }
+.custom-food-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.custom-food-form > .btn { justify-self: start; }
+.nutrition-entry-list { margin-top: 13px; }
+.nutrition-log-empty { margin: 12px 0 0; padding: 8px 0; }
+.nutrition-meal-heading { margin: 13px 0 5px; color: var(--accent); font-family: "Barlow Condensed", sans-serif; font-size: 1.05rem; }
+.nutrition-log-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid #2b3530; }
+.nutrition-log-row strong { display: block; color: #e3eae1; font-size: 0.73rem; }
+.nutrition-log-row .cell-sub { display: block; margin-top: 3px; color: #8f9b91; font-size: 0.64rem; }
+.nutrition-delete { min-height: 30px; padding: 5px 8px; font-size: 0.65rem; }
+
+@media (max-width: 850px) {
+  .plan-builder-day-head { grid-template-columns: minmax(75px, 0.4fr) minmax(140px, 1fr) minmax(120px, 0.8fr); }
+  .plan-rest-toggle { grid-row: 2; }
+  .plan-remove-day { justify-self: start; grid-row: 2; }
+  .plan-following-panel { grid-template-columns: 1fr; }
+  .plan-stop-button { grid-column: 1; }
+}
+@media (max-width: 640px) {
+  .plan-card-grid { grid-template-columns: 1fr; }
+  .plan-form-grid { grid-template-columns: 1fr 1fr; }
+  .plan-form-grid label:first-child { grid-column: 1 / -1; }
+  .plan-builder-panel { padding: 15px; }
+  .plan-builder-day-head { grid-template-columns: 1fr 1fr; }
+  .plan-builder-day-head > label:first-child input { max-width: none; }
+  .plan-builder-day-head label:nth-child(2) { grid-column: 1 / -1; }
+  .plan-exercise-editor { grid-template-columns: 1fr 1fr; }
+  .plan-exercise-editor label:first-child { grid-column: 1 / -1; }
+  .plan-day-detail > summary { flex-direction: column; gap: 3px; }
+  .plan-day-detail > summary span { text-align: left; }
+  .plan-empty { align-items: flex-start; flex-direction: column; }
+  .nutrition-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 440px) {
+  .nutrition-layout > .panel { padding: 14px; }
+  .nutrition-form-grid { gap: 7px; }
+  .nutrition-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .food-search-tools { grid-template-columns: 1fr; }
+  .food-add-controls { grid-template-columns: 1fr 1fr; }
+  .food-result { grid-template-columns: minmax(0, 1fr) auto; }
+  .food-source-tag { justify-self: start; grid-row: 2; }
+  .food-result .btn { grid-column: 2; grid-row: 1 / span 2; }
+  .custom-food-grid { grid-template-columns: 1fr 1fr; }
+  .nutrition-date-label { width: 130px; }
+}
+
+@media (max-width: 760px) {
+  .workout-entry-row { grid-template-columns: repeat(3, minmax(75px, 1fr)); }
+  .workout-entry-row label:first-child { grid-column: 1 / -1; }
+  .workout-remove { justify-self: start; }
+  .progress-pr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .workout-form { padding-left: 14px; padding-right: 14px; }
+  .workout-entry-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .workout-entry-row label:first-child { grid-column: 1 / -1; }
+  .workout-entry-row .workout-remove { grid-column: 1 / -1; }
+  .workout-log-head, .workout-log-entry { align-items: flex-start; flex-direction: column; }
+  .workout-entry-stats { justify-content: flex-start; }
+  .progress-volume-panel { padding-left: 12px; padding-right: 12px; }
+  .volume-chart { gap: 3px; }
+  .volume-value { font-size: 0.53rem; }
+  .volume-week-label { font-size: 0.64rem; }
+  .volume-workout-count { display: none; }
+  .progress-pr-grid { grid-template-columns: 1fr; }
+  .progress-recent-panel { padding-left: 14px; padding-right: 14px; }
+  .progress-recent-row { grid-template-columns: 1fr auto; gap: 4px 9px; }
+  .progress-recent-row > span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+}
+
 @media (max-width: 1080px) {
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dashboard-hero { grid-template-columns: minmax(0, 1fr) minmax(240px, 0.8fr); }
@@ -755,4 +1000,71 @@ dialog.wide { width: min(720px, calc(100vw - 32px)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .app *, .app *::before, .app *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* Phone-first member navigation and touch sizing. */
+@media (max-width: 860px) {
+  .sidebar { z-index: 30; }
+}
+
+@media (max-width: 640px) {
+  .app-top { min-height: 58px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; gap: 9px; }
+  .app-top h1 { min-width: 0; overflow: hidden; font-size: 1.02rem; text-overflow: ellipsis; white-space: nowrap; }
+  .menu-btn { width: 44px; height: 44px; padding: 0; border-radius: 10px; }
+  .content { padding: 18px 12px calc(94px + env(safe-area-inset-bottom)); }
+  .content h2.greeting { font-size: clamp(1.8rem, 8vw, 2.35rem); line-height: 1.02; }
+  .page-head { align-items: stretch; gap: 8px; margin-bottom: 8px; }
+  .page-head > div { min-width: 0; }
+  .page-head .lead { margin-bottom: 10px; font-size: 0.85rem; line-height: 1.45; }
+  .page-head > .btn { align-self: flex-start; min-height: 44px; }
+  .panel { border-radius: 10px; }
+  .panel-heading { align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+  .panel-heading > * { min-width: 0; }
+  .panel-heading h2 { overflow-wrap: anywhere; }
+  .content .btn, .content button { min-height: 42px; }
+  .content input, .content select, .content textarea { font-size: 16px; }
+  .table-wrap { max-width: 100%; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+  .mobile-client-nav {
+    position: fixed;
+    z-index: 15;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    padding: 5px 5px calc(5px + env(safe-area-inset-bottom));
+    background: rgba(12, 17, 15, 0.97);
+    border-top: 1px solid #303b37;
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(14px);
+  }
+  .mobile-client-nav a {
+    display: flex;
+    min-width: 0;
+    min-height: 52px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    padding: 3px 1px;
+    color: #a6b1a8;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 0.62rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-decoration: none;
+    touch-action: manipulation;
+  }
+  .mobile-client-nav a[aria-current="page"] { color: var(--accent); background: rgba(197, 243, 68, 0.08); border-color: rgba(197, 243, 68, 0.14); }
+  .mobile-client-nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .mobile-client-nav-icon { font-size: 1.05rem; line-height: 1.1; }
+}
+
+@media (max-width: 360px) {
+  .content { padding-right: 10px; padding-left: 10px; }
+  .mobile-client-nav { padding-right: 3px; padding-left: 3px; }
+  .mobile-client-nav a { font-size: 0.57rem; }
+  .mobile-client-nav-icon { font-size: 0.98rem; }
 }
