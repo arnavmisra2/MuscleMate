@@ -22,6 +22,7 @@ class GymClass(Base):
     location: Mapped[str] = mapped_column(String(100), default="Main studio")
     status: Mapped[str] = mapped_column(String(16), default="scheduled", index=True)
     created_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    trainer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utc_now)
 
 

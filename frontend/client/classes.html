@@ -62,7 +62,8 @@
             item.description ? h("p", { class: "class-card-description", text: item.description }) : null,
             h("div", { class: "class-card-meta" },
               h("span", { text: item.location }),
-              h("span", { text: item.duration_minutes + " min" })),
+              h("span", { text: item.duration_minutes + " min" }),
+              item.trainer_name ? h("span", { text: "Coach: " + item.trainer_name }) : null),
             h("p", { class: "class-capacity", text: item.booked_count + " / " + item.capacity + " spots · " + item.waitlist_count + " waiting" }),
             h("button", { type: "button", class: buttonClass, text: buttonText, "data-class-id": item.id }));
           card.querySelector("button").addEventListener("click", () => changeBooking(item));

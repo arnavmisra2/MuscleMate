@@ -11,6 +11,9 @@ class Settings:
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./musclemate.db")
+    AUTO_CREATE_SCHEMA: bool = os.getenv("AUTO_CREATE_SCHEMA", "true").strip().lower() in {
+        "1", "true", "yes", "on"
+    }
 
 
 settings = Settings()

@@ -1,6 +1,7 @@
 from datetime import date, datetime, timezone
+from io import BytesIO
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -119,3 +120,45 @@ def check_in(
         checked_in_on=entry.checked_in_on,
         checked_in_at=entry.checked_in_at,
     )
+
+
+@router.post("/check-in/image", response_model=AttendanceItem, status_code=201)
+async def check_in_image(
+    image: UploadFile = File(...),
+    owner: User = Depends(require_role(Role.owner)),
+    db: Session = Depends(get_db),
+):
+    """Read a member's QR from a phone photo when live camera APIs are unavailable."""
+    max_bytes = 5 * 1024 * 1024
+    raw = await image.read(max_bytes + 1)
+    if len(raw) > max_bytes:
+        raise HTTPException(status_code=413, detail="QR image must be 5 MB or smaller.")
+    if not raw:
+        raise HTTPException(status_code=400, detail="Choose a QR image first.")
+
+    try:
+        import zxingcpp
+        from PIL import Image, UnidentifiedImageError
+    except ImportError:
+        raise HTTPException(status_code=503, detail="QR photo scanning is not installed on this server yet.")
+
+    try:
+        with Image.open(BytesIO(raw)) as source:
+            if source.format not in {"PNG", "JPEG", "WEBP"}:
+                raise HTTPException(status_code=415, detail="Use a PNG, JPEG, or WEBP image.")
+            width, height = source.size
+            if width < 1 or height < 1 or width > 4096 or height > 4096 or width * height > 12_000_000:
+                raise HTTPException(status_code=413, detail="QR image dimensions are too large.")
+            source.load()
+            decoded = zxingcpp.read_barcodes(source.convert("RGB"), formats=zxingcpp.BarcodeFormat.QRCode)
+    except HTTPException:
+        raise
+    except (UnidentifiedImageError, OSError, ValueError):
+        raise HTTPException(status_code=400, detail="That image could not be read. Try another photo.")
+
+    tokens = [code.text.strip() for code in decoded if code.text and code.text.strip()]
+    if len(tokens) != 1:
+        raise HTTPException(status_code=422, detail="Could not find one clear MuscleMate QR code. Try a closer, brighter photo.")
+    if len(tokens[0]) > 1000:
+        raise HTTPException(status_code=422, detail="The QR code has an invalid format.")
+    return check_in(AttendanceCheckInRequest(token=tokens[0]), owner, db)

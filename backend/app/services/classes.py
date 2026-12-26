@@ -29,7 +29,12 @@ def class_counts(enrollments: list[ClassEnrollment]) -> tuple[int, int]:
     return booked, waiting
 
 
-def item_for(gym_class: GymClass, enrollments: list[ClassEnrollment], member_id: int | None = None) -> dict:
+def item_for(
+    gym_class: GymClass,
+    enrollments: list[ClassEnrollment],
+    member_id: int | None = None,
+    trainer_name: str | None = None,
+) -> dict:
     booked_count, waitlist_count = class_counts(enrollments)
     member_enrollment = next((item for item in enrollments if item.member_id == member_id), None) if member_id else None
     return {
@@ -40,6 +45,8 @@ def item_for(gym_class: GymClass, enrollments: list[ClassEnrollment], member_id:
         "duration_minutes": gym_class.duration_minutes,
         "capacity": gym_class.capacity,
         "location": gym_class.location,
+        "trainer_id": gym_class.trainer_id,
+        "trainer_name": trainer_name,
         "status": gym_class.status,
         "booked_count": booked_count,
         "waitlist_count": waitlist_count,

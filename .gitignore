@@ -1,4 +1,5 @@
 venv/
+.venv/
 # Local credentials and machine-specific environment files.
 .env
 .env.*

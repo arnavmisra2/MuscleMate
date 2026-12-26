@@ -27,9 +27,14 @@
           <div class="panel scanner-panel">
             <div class="panel-heading"><div><p class="section-kicker">FRONT DESK</p><h2>Scan member QR</h2></div></div>
             <div class="scanner-body">
-              <div class="scanner-preview"><video id="camera" playsinline muted hidden aria-label="Camera preview for QR scanning"></video><p id="camera-placeholder">Camera preview will appear here.</p></div>
-              <div class="scanner-actions"><button type="button" class="btn btn-primary" id="start-scan">Start camera</button><button type="button" class="btn" id="stop-scan" disabled>Stop camera</button></div>
-              <p class="scanner-help" id="scanner-help">Allow camera access when prompted. Camera scanning needs HTTPS or localhost.</p>
+              <div class="scanner-preview"><video id="camera" playsinline muted autoplay hidden aria-label="Live device camera preview"></video><p id="camera-placeholder">Tap Start camera preview to allow camera access.</p></div>
+              <div class="scanner-actions"><button type="button" class="btn btn-primary" id="start-scan">Start camera preview</button><button type="button" class="btn" id="stop-scan" disabled>Stop camera</button></div>
+              <p class="scanner-help" id="scanner-help">Your browser will ask for camera permission. Use HTTPS or localhost for live preview.</p>
+              <div class="photo-scan">
+                <button type="button" class="btn btn-primary" id="scan-photo">Take QR photo</button>
+                <input id="qr-photo" class="scanner-file-input" type="file" accept="image/*" capture="environment" aria-label="Take or choose a photo of the member QR code">
+                <p class="scanner-help">Take a clear photo of the member's QR code, or choose an existing image.</p>
+              </div>
               <form id="manual-form" class="manual-scan-form">
                 <label for="manual-token">Or paste the member's temporary code</label>
                 <input id="manual-token" type="text" maxlength="1000" autocomplete="off" required>
@@ -115,30 +120,61 @@
       }
 
       async function startCamera() {
-        if (!window.BarcodeDetector) {
-          el("scanner-help").textContent = "This browser cannot scan QR codes here. Paste the temporary code below instead.";
-          showScanResult("QR camera scanning is not supported in this browser.", "error");
+        if (!window.isSecureContext) {
+          el("camera-placeholder").textContent = "Camera access is blocked for this HTTP address. Open MuscleMate over HTTPS to show the live preview.";
+          el("scanner-help").textContent = "Phones block camera access on local HTTP addresses. Use an HTTPS address for live preview.";
+          showScanResult("Live camera preview needs HTTPS on your phone. The photo scan below still works on this address.", "info");
           return;
         }
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          el("camera-placeholder").textContent = "This browser does not provide camera access.";
           showScanResult("Camera access is unavailable. Open this page on HTTPS or localhost, or paste the code.", "error");
           return;
         }
         try {
-          detector = new BarcodeDetector({ formats: ["qr_code"] });
+          detector = null;
+          if (window.BarcodeDetector) {
+            try { detector = new BarcodeDetector({ formats: ["qr_code"] }); } catch (_) { detector = null; }
+          }
           stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
           video.srcObject = stream;
           video.hidden = false;
           el("camera-placeholder").hidden = true;
           await video.play();
-          scanning = true;
+          scanning = Boolean(detector);
           el("start-scan").disabled = true;
           el("stop-scan").disabled = false;
-          el("scan-result").hidden = true;
-          scanFrame();
-        } catch (_) {
+          if (detector) {
+            el("scan-result").hidden = true;
+            scanFrame();
+          } else {
+            showScanResult("Camera preview is live. This browser cannot read QR codes from video; tap Take QR photo to check in.", "info");
+          }
+        } catch (error) {
           stopCamera();
-          showScanResult("Could not open the camera. Check browser permission or paste the temporary code.", "error");
+          const blocked = error && error.name === "NotAllowedError";
+          el("camera-placeholder").textContent = blocked ? "Camera permission was blocked. Allow camera access in your browser settings, then try again." : "Camera could not be opened. Check browser camera permission and try again.";
+          showScanResult(blocked ? "Allow camera access for this site in browser settings, then tap Start camera preview again." : "Could not open the camera. Check browser permission or use Take QR photo.", "error");
+        }
+      }
+
+      async function scanPhoto(file) {
+        if (!file) return;
+        const button = el("scan-photo");
+        button.disabled = true;
+        button.textContent = "Reading QR…";
+        try {
+          const form = new FormData();
+          form.append("image", file, file.name || "member-qr.jpg");
+          const data = await API.request("/owner/attendance/check-in/image", { method: "POST", body: form });
+          showScanResult(data.member_name + " checked in · " + data.plan_name, "success");
+          await loadAttendance();
+        } catch (err) {
+          showScanResult(err.message || "Could not read this QR photo.", "error");
+        } finally {
+          button.disabled = false;
+          button.textContent = "Take QR photo";
+          el("qr-photo").value = "";
         }
       }
 
@@ -172,6 +208,8 @@
 
       el("start-scan").addEventListener("click", startCamera);
       el("stop-scan").addEventListener("click", stopCamera);
+      el("scan-photo").addEventListener("click", () => el("qr-photo").click());
+      el("qr-photo").addEventListener("change", (event) => scanPhoto(event.target.files && event.target.files[0]));
       el("manual-form").addEventListener("submit", (event) => {
         event.preventDefault();
         record(el("manual-token").value);

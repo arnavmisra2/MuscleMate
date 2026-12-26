@@ -18,7 +18,7 @@ def create_membership(ctx, member_key, days=30):
     assert membership.status_code == 201, membership.text
 
 
-def create_class(ctx, title="Strength Circuit", capacity=1, starts_at="2026-12-24T09:00:00"):
+def create_class(ctx, title="Strength Circuit", capacity=1, starts_at="2026-12-24T09:00:00", trainer_id=None):
     response = ctx.client.post(
         "/owner/classes",
         json={
@@ -28,6 +28,7 @@ def create_class(ctx, title="Strength Circuit", capacity=1, starts_at="2026-12-2
             "duration_minutes": 60,
             "capacity": capacity,
             "location": "Main studio",
+            "trainer_id": trainer_id,
         },
         headers=ctx.owner,
     )
@@ -81,6 +82,61 @@ def test_owner_can_schedule_future_classes_and_invalid_times_are_rejected(ctx, m
         headers=ctx.owner,
     )
     assert invalid_capacity.status_code == 422
+
+
+def test_owner_can_assign_or_clear_a_class_trainer(ctx, monkeypatch):
+    monkeypatch.setattr(clock, "gym_now", lambda: datetime(2026, 12, 23, 8, 0))
+    gym_class = create_class(ctx)
+    assigned = ctx.client.patch(
+        f"/owner/classes/{gym_class['id']}/trainer",
+        json={"trainer_id": ctx.ids["trainer"]},
+        headers=ctx.owner,
+    )
+    assert assigned.status_code == 200
+    assert assigned.json()["trainer_id"] == ctx.ids["trainer"]
+    assert assigned.json()["trainer_name"] == "Tara Trainer"
+
+    cleared = ctx.client.patch(
+        f"/owner/classes/{gym_class['id']}/trainer",
+        json={"trainer_id": None},
+        headers=ctx.owner,
+    )
+    assert cleared.status_code == 200
+    assert cleared.json()["trainer_id"] is None
+    assert cleared.json()["trainer_name"] is None
+    assert ctx.client.patch(
+        "/owner/classes/999/trainer", json={"trainer_id": ctx.ids["trainer"]}, headers=ctx.owner
+    ).status_code == 404
+    assert ctx.client.patch(
+        f"/owner/classes/{gym_class['id']}/trainer", json={"trainer_id": 999}, headers=ctx.owner
+    ).status_code == 404
+
+
+def test_trainer_sees_only_assigned_class_rosters(ctx, monkeypatch):
+    monkeypatch.setattr(clock, "gym_now", lambda: datetime(2026, 12, 23, 8, 0))
+    assigned = create_class(ctx, trainer_id=ctx.ids["trainer"])
+    unassigned = create_class(ctx, title="Open session")
+
+    classes = ctx.client.get("/trainer/classes", headers=ctx.trainer)
+    assert classes.status_code == 200
+    assert [item["id"] for item in classes.json()["items"]] == [assigned["id"]]
+    assert classes.json()["items"][0]["trainer_name"] == "Tara Trainer"
+    assert ctx.client.get(f"/trainer/classes/{assigned['id']}", headers=ctx.trainer).status_code == 200
+    assert ctx.client.get(f"/trainer/classes/{unassigned['id']}", headers=ctx.trainer).status_code == 404
+    assert ctx.client.get("/trainer/classes", headers=ctx.asha).status_code == 403
+    assert ctx.client.get("/trainer/classes", headers=ctx.owner).status_code == 403
+
+    other = ctx.client.post("/owner/trainers", json={
+        "name": "Other Trainer", "email": "other-trainer@example.com", "password": "StrongPass123",
+    }, headers=ctx.owner)
+    assert other.status_code == 201
+    other_login = ctx.client.post(
+        "/auth/login", data={"username": "other-trainer@example.com", "password": "StrongPass123"}
+    )
+    assert other_login.status_code == 200
+    other_headers = {"Authorization": "Bearer " + other_login.json()["access_token"]}
+    assert ctx.client.get("/trainer/classes", headers=other_headers).json()["items"] == []
+    assert ctx.client.get(f"/trainer/classes/{assigned['id']}", headers=other_headers).status_code == 404
 
 
 def test_full_class_waitlists_and_promotes_the_next_member_on_cancellation(ctx, monkeypatch):

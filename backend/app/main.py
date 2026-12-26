@@ -1,6 +1,7 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI
+from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import RedirectResponse
 from app.routers.owner import dashboard as owner_dashboard
@@ -10,6 +11,7 @@ from app.routers.owner import plans as owner_plans
 from app.routers.owner import attendance as owner_attendance
 from app.routers.owner import classes as owner_classes
 from app.routers.owner import trainers as owner_trainers
+from app.routers.owner import analytics as owner_analytics
 from app.routers.client import membership as client_membership
 from app.routers.client import qr as client_qr
 from app.routers.client import attendance as client_attendance
@@ -21,19 +23,26 @@ from app.routers.client import workout_plans as client_workout_plans
 from app.routers.client import nutrition as client_nutrition
 from app.routers.trainer import clients as trainer_clients
 from app.routers.trainer import progress as trainer_progress
+from app.routers.trainer import classes as trainer_classes
 from app import models  # noqa: F401
-from app.core.deps import require_role
+from app.core.config import settings
 from app.database import Base, SessionLocal, engine
 from app.seed.nutrition_foods import seed_default_foods
-from app.models.user import Role, User
 from app.routers import auth
 
-# Temporary: replaced by Alembic migrations in week 4.
-Base.metadata.create_all(bind=engine)
-with SessionLocal() as db:
-    seed_default_foods(db)
 
-app = FastAPI(title="MuscleMate")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Convenient for local development. Deployments should run Alembic and set
+    # AUTO_CREATE_SCHEMA=false so application startup never changes the schema.
+    if settings.AUTO_CREATE_SCHEMA:
+        Base.metadata.create_all(bind=engine)
+    with SessionLocal() as db:
+        seed_default_foods(db)
+    yield
+
+
+app = FastAPI(title="MuscleMate", lifespan=lifespan)
 app.include_router(auth.router)
 app.include_router(owner_dashboard.router)
 app.include_router(owner_members.router)
@@ -44,6 +53,7 @@ app.include_router(client_qr.router)
 app.include_router(client_attendance.router)
 app.include_router(owner_attendance.router)
 app.include_router(owner_classes.router)
+app.include_router(owner_analytics.router)
 app.include_router(client_classes.router)
 app.include_router(owner_trainers.router)
 app.include_router(client_trainer.router)
@@ -53,6 +63,7 @@ app.include_router(client_progress.router)
 app.include_router(client_workout_plans.router)
 app.include_router(client_nutrition.router)
 app.include_router(trainer_progress.router)
+app.include_router(trainer_classes.router)
 
 # Serve the frontend folder at /web
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"

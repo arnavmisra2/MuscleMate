@@ -11,6 +11,11 @@ class ClassCreate(BaseModel):
     duration_minutes: int = Field(ge=15, le=240)
     capacity: int = Field(ge=1, le=100)
     location: str = Field(default="Main studio", min_length=2, max_length=100)
+    trainer_id: int | None = Field(default=None, gt=0)
+
+
+class ClassTrainerUpdate(BaseModel):
+    trainer_id: int | None = Field(default=None, gt=0)
 
 
 class ClassItem(BaseModel):
@@ -21,6 +26,8 @@ class ClassItem(BaseModel):
     duration_minutes: int
     capacity: int
     location: str
+    trainer_id: int | None
+    trainer_name: str | None
     status: Literal["scheduled", "cancelled"]
     booked_count: int
     waitlist_count: int

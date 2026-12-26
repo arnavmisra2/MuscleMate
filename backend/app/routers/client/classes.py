@@ -19,7 +19,13 @@ router = APIRouter(prefix="/client/classes", tags=["client: classes"])
 
 
 def _class_item(db: Session, gym_class: GymClass, member_id: int) -> ClassItem:
-    return ClassItem(**class_rules.item_for(gym_class, class_rules.enrollments_for(db, gym_class.id), member_id))
+    trainer_name = db.scalar(select(User.name).where(User.id == gym_class.trainer_id)) if gym_class.trainer_id else None
+    return ClassItem(**class_rules.item_for(
+        gym_class,
+        class_rules.enrollments_for(db, gym_class.id),
+        member_id,
+        trainer_name,
+    ))
 
 
 def _get_class(db: Session, class_id: int, lock: bool = False) -> GymClass:

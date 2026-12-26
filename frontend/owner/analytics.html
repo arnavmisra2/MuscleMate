@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MuscleMate | Analytics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/web/shared/css/style.css">
+  <link rel="stylesheet" href="/web/shared/css/app.css">
+</head>
+<body>
+  <div id="app-root"></div>
+  <script src="/web/shared/js/api.js"></script>
+  <script src="/web/shared/js/shell.js"></script>
+  <script>
+    (async function () {
+      const { content } = await Shell.mount({ role: "owner", active: "analytics", title: "Analytics" });
+      const h = Shell.h;
+      content.innerHTML = `
+        <div class="page-head analytics-page-head">
+          <div><p class="section-kicker">GYM PERFORMANCE</p><h2 class="greeting">Analytics</h2><p class="lead">Review actual memberships, recorded payments, attendance and class use.</p></div>
+          <label class="analytics-month-label" for="analytics-month">Report month<input id="analytics-month" type="month"></label>
+        </div>
+        <div id="notice" class="notice" role="status" hidden></div>
+        <section class="stats analytics-stats" aria-label="Monthly summary">
+          <div class="stat"><p class="stat-label">New members</p><p class="stat-value" id="new-members">—</p><p class="stat-note">Registered in this month</p></div>
+          <div class="stat"><p class="stat-label">Active at month end</p><p class="stat-value" id="active-members">—</p><p class="stat-note">Memberships covering the last day</p></div>
+          <div class="stat revenue"><p class="stat-label">Recorded revenue</p><p class="stat-value" id="revenue-total">—</p><p class="stat-note">Payments logged by the gym</p></div>
+          <div class="stat"><p class="stat-label">Attendance visits</p><p class="stat-value" id="attendance-total">—</p><p class="stat-note"><span id="unique-attendees">—</span> unique members</p></div>
+        </section>
+        <div class="analytics-charts">
+          <section class="panel analytics-chart-panel" aria-labelledby="attendance-chart-title">
+            <div class="panel-heading"><div><p class="section-kicker">MEMBER ACTIVITY</p><h2 id="attendance-chart-title">Attendance by day</h2></div></div>
+            <p class="help">Recorded gym check-ins for each day of the selected month.</p>
+            <div class="analytics-chart-scroll"><div class="analytics-bars" id="attendance-chart"></div></div>
+          </section>
+          <section class="panel analytics-chart-panel" aria-labelledby="revenue-chart-title">
+            <div class="panel-heading"><div><p class="section-kicker">PAYMENT LEDGER</p><h2 id="revenue-chart-title">Revenue by day</h2></div></div>
+            <p class="help">Payments recorded by the gym, grouped by payment date.</p>
+            <div class="analytics-chart-scroll"><div class="analytics-bars" id="revenue-chart"></div></div>
+          </section>
+        </div>
+        <section class="panel analytics-classes-panel" aria-labelledby="class-analytics-title">
+          <div class="panel-heading"><div><p class="section-kicker">GROUP TRAINING</p><h2 id="class-analytics-title">Class usage</h2></div></div>
+          <div class="analytics-class-stats">
+            <div><span class="stat-label">Scheduled sessions</span><strong id="classes-scheduled">—</strong></div>
+            <div><span class="stat-label">Booked spots</span><strong id="class-bookings">—</strong></div>
+            <div><span class="stat-label">Waitlist places</span><strong id="class-waitlist">—</strong></div>
+            <div><span class="stat-label">Total capacity</span><strong id="class-capacity">—</strong></div>
+          </div>
+          <div class="analytics-fill"><progress id="class-fill" max="100" value="0" aria-label="Class capacity booked"></progress><span id="class-fill-label">0% of available class seats booked</span></div>
+        </section>`;
+
+      const el = (id) => document.getElementById(id);
+      const monthInput = el("analytics-month");
+      const today = new Date();
+      monthInput.value = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0");
+
+      function showNotice(message, kind = "error") {
+        const notice = el("notice");
+        notice.hidden = !message;
+        notice.className = "notice " + (kind === "error" ? "" : "notice-" + kind);
+        notice.textContent = message || "";
+      }
+
+      function formatDay(day) {
+        return new Date(day + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      }
+
+      function renderChart(target, rows, field, valueLabel) {
+        const holder = el(target);
+        holder.textContent = "";
+        const maximum = Math.max(1, ...rows.map((row) => Number(row[field]) || 0));
+        for (const row of rows) {
+          const value = Number(row[field]) || 0;
+          const label = formatDay(row.day) + ": " + valueLabel(value);
+          const item = h("div", { class: "analytics-bar-item", role: "img", "aria-label": label });
+          const track = h("div", { class: "analytics-bar-track", "aria-hidden": "true" });
+          const bar = h("span", { class: "analytics-bar" });
+          bar.style.height = value ? Math.max(3, value / maximum * 100) + "%" : "0%";
+          track.append(bar);
+          item.append(track, h("span", { class: "analytics-bar-day", text: String(Number(row.day.slice(-2))) }));
+          holder.append(item);
+        }
+      }
+
+      function render(data) {
+        el("new-members").textContent = data.new_members;
+        el("active-members").textContent = data.active_members_at_month_end;
+        el("revenue-total").textContent = Shell.money(data.revenue_collected);
+        el("attendance-total").textContent = data.attendance_visits;
+        el("unique-attendees").textContent = data.unique_attendees;
+        el("classes-scheduled").textContent = data.classes_scheduled;
+        el("class-bookings").textContent = data.class_bookings;
+        el("class-waitlist").textContent = data.class_waitlist;
+        el("class-capacity").textContent = data.class_capacity;
+        el("class-fill").value = Math.min(data.class_fill_percent, 100);
+        el("class-fill-label").textContent = data.class_fill_percent + "% of available class seats booked";
+        renderChart("attendance-chart", data.daily, "attendance_visits", (value) => value + (value === 1 ? " visit" : " visits"));
+        renderChart("revenue-chart", data.daily, "revenue", (value) => Shell.money(value));
+      }
+
+      async function load() {
+        showNotice("");
+        monthInput.disabled = true;
+        try {
+          const data = await API.request("/owner/analytics?month=" + encodeURIComponent(monthInput.value));
+          render(data);
+        } catch (err) {
+          showNotice(err instanceof TypeError ? "Cannot reach the server." : err.message || "Could not load analytics.");
+        } finally {
+          monthInput.disabled = false;
+        }
+      }
+
+      monthInput.addEventListener("change", load);
+      await load();
+    })();
+  </script>
+</body>
+</html>

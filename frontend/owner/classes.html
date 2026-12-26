@@ -30,6 +30,7 @@
               <div><label for="class-duration">Duration</label><select id="class-duration"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60" selected>60 minutes</option><option value="90">90 minutes</option><option value="120">120 minutes</option></select></div>
               <div><label for="class-capacity">Capacity</label><input id="class-capacity" type="number" min="1" max="100" value="12" required></div>
               <div><label for="class-location">Location</label><input id="class-location" type="text" maxlength="100" value="Main studio" required></div>
+              <div><label for="class-trainer">Trainer</label><select id="class-trainer"><option value="">No trainer assigned</option></select></div>
               <div class="class-form-wide"><label for="class-description">Description</label><textarea id="class-description" maxlength="500" rows="2" placeholder="What members should expect"></textarea></div>
             </div>
             <p class="form-error" id="class-error" role="alert" hidden></p>
@@ -41,10 +42,21 @@
         <dialog id="roster-dialog" aria-labelledby="roster-title">
           <div class="dialog-head"><h2 id="roster-title">Class roster</h2><button type="button" class="btn btn-small" id="close-roster">Close</button></div>
           <div class="dialog-body"><p id="roster-summary" class="help"></p><div class="table-wrap" id="roster-list"></div></div>
+        </dialog>
+        <dialog id="trainer-dialog" aria-labelledby="trainer-dialog-title">
+          <div class="dialog-head"><h2 id="trainer-dialog-title">Assign class trainer</h2><button type="button" class="btn btn-small" id="close-trainer">Close</button></div>
+          <form id="trainer-assignment-form" class="dialog-body">
+            <label for="assignment-trainer">Trainer</label>
+            <select id="assignment-trainer"></select>
+            <p class="form-error" id="trainer-error" role="alert" hidden></p>
+            <button type="submit" class="btn btn-primary" id="save-trainer">Save trainer</button>
+          </form>
         </dialog>`;
 
       const el = (id) => document.getElementById(id);
       const dialog = el("roster-dialog");
+      const trainerDialog = el("trainer-dialog");
+      let trainers = [];
       const now = new Date();
       const localInput = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
       el("class-start").min = localInput;
@@ -71,18 +83,20 @@
           holder.append(h("p", { class: "empty", text: "No classes scheduled yet. Add the first session above." }));
           return;
         }
-        const head = h("tr", {}, ...["Date and time", "Class", "Capacity", "Waitlist", "Status", "Actions"].map((label) => h("th", { scope: "col", text: label })));
+        const head = h("tr", {}, ...["Date and time", "Class", "Trainer", "Capacity", "Waitlist", "Status", "Actions"].map((label) => h("th", { scope: "col", text: label })));
         const rows = items.map((item) => {
           const past = new Date(item.starts_at) < new Date() && item.status === "scheduled";
           const state = item.status === "cancelled" ? "Cancelled" : past ? "Completed" : "Scheduled";
           return h("tr", {},
             h("td", { text: formatStart(item.starts_at) }),
             h("td", {}, h("strong", { text: item.title }), h("span", { class: "cell-sub", text: item.location + " · " + item.duration_minutes + " min" })),
+            h("td", { text: item.trainer_name || "Unassigned" }),
             h("td", { text: item.booked_count + " / " + item.capacity }),
             h("td", { text: String(item.waitlist_count) }),
             h("td", {}, h("span", { class: "class-pill " + (item.status === "cancelled" ? "class-pill-cancelled" : past ? "class-pill-muted" : "class-pill-booked"), text: state })),
             h("td", {}, h("div", { class: "actions" },
               h("button", { type: "button", class: "btn btn-small", text: "Roster", onclick: () => showRoster(item.id) }),
+              item.status === "scheduled" && !past ? h("button", { type: "button", class: "btn btn-small", text: "Trainer", onclick: () => openTrainerDialog(item) }) : null,
               item.status === "scheduled" && !past ? h("button", { type: "button", class: "btn btn-small btn-danger", text: "Cancel", onclick: () => cancelClass(item) }) : null)));
         });
         holder.append(h("table", { class: "table" }, h("thead", {}, head), h("tbody", {}, rows)));
@@ -94,6 +108,55 @@
           render(data.items);
         } catch (err) {
           showNotice(err instanceof TypeError ? "Cannot reach the server." : "Could not load the class schedule.", "error");
+        }
+      }
+
+      function populateTrainerSelect(select, selectedId = null) {
+        select.textContent = "";
+        select.append(h("option", { value: "", text: trainers.length ? "No trainer assigned" : "No trainers available" }));
+        for (const trainer of trainers) {
+          const option = h("option", { value: String(trainer.id), text: trainer.name + " · " + trainer.email });
+          if (trainer.id === selectedId) option.selected = true;
+          select.append(option);
+        }
+      }
+
+      async function loadTrainers() {
+        try {
+          trainers = (await API.request("/owner/trainers")).items;
+          populateTrainerSelect(el("class-trainer"));
+        } catch (err) {
+          showNotice(err.message || "Could not load trainers.", "error");
+        }
+      }
+
+      function openTrainerDialog(item) {
+        trainerDialog.dataset.classId = String(item.id);
+        populateTrainerSelect(el("assignment-trainer"), item.trainer_id);
+        el("trainer-error").hidden = true;
+        trainerDialog.showModal();
+      }
+
+      async function saveTrainer(event) {
+        event.preventDefault();
+        const button = el("save-trainer");
+        const error = el("trainer-error");
+        button.disabled = true;
+        error.hidden = true;
+        try {
+          await API.request("/owner/classes/" + trainerDialog.dataset.classId + "/trainer", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ trainer_id: el("assignment-trainer").value ? Number(el("assignment-trainer").value) : null }),
+          });
+          trainerDialog.close();
+          showNotice("Class trainer updated.", "success");
+          await load();
+        } catch (err) {
+          error.textContent = err.message || "Could not update the class trainer.";
+          error.hidden = false;
+        } finally {
+          button.disabled = false;
         }
       }
 
@@ -133,6 +196,9 @@
 
       el("close-roster").addEventListener("click", () => dialog.close());
       dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+      el("close-trainer").addEventListener("click", () => trainerDialog.close());
+      el("trainer-assignment-form").addEventListener("submit", saveTrainer);
+      trainerDialog.addEventListener("click", (event) => { if (event.target === trainerDialog) trainerDialog.close(); });
       el("class-form").addEventListener("submit", async (event) => {
         event.preventDefault();
         const save = el("save-class");
@@ -150,6 +216,7 @@
               duration_minutes: Number(el("class-duration").value),
               capacity: Number(el("class-capacity").value),
               location: el("class-location").value.trim(),
+              trainer_id: el("class-trainer").value ? Number(el("class-trainer").value) : null,
             }),
           });
           el("class-form").reset();
@@ -166,6 +233,7 @@
         }
       });
 
+      await loadTrainers();
       await load();
     })();
   </script>

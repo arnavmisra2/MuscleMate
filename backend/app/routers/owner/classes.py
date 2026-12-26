@@ -7,7 +7,15 @@ from app.core.deps import require_role
 from app.database import get_db
 from app.models.classes import ClassEnrollment, GymClass
 from app.models.user import Role, User
-from app.schemas.classes import ClassActionResult, ClassCreate, ClassItem, ClassList, ClassRoster, ClassRosterItem
+from app.schemas.classes import (
+    ClassActionResult,
+    ClassCreate,
+    ClassItem,
+    ClassList,
+    ClassRoster,
+    ClassRosterItem,
+    ClassTrainerUpdate,
+)
 from app.services import classes as class_rules
 
 router = APIRouter(
@@ -17,8 +25,16 @@ router = APIRouter(
 )
 
 
+def _trainer_name(db: Session, trainer_id: int | None) -> str | None:
+    return db.scalar(select(User.name).where(User.id == trainer_id)) if trainer_id is not None else None
+
+
 def _class_item(db: Session, gym_class: GymClass) -> ClassItem:
-    return ClassItem(**class_rules.item_for(gym_class, class_rules.enrollments_for(db, gym_class.id)))
+    return ClassItem(**class_rules.item_for(
+        gym_class,
+        class_rules.enrollments_for(db, gym_class.id),
+        trainer_name=_trainer_name(db, gym_class.trainer_id),
+    ))
 
 
 @router.get("", response_model=ClassList)
@@ -35,6 +51,11 @@ def create_class(data: ClassCreate, owner: User = Depends(require_role(Role.owne
     if starts_at <= clock.gym_now():
         raise HTTPException(status_code=400, detail="Class start time must be in the future.")
 
+    if data.trainer_id is not None and db.scalar(
+        select(User.id).where(User.id == data.trainer_id, User.role == Role.trainer)
+    ) is None:
+        raise HTTPException(status_code=404, detail="Trainer not found.")
+
     gym_class = GymClass(
         title=data.title.strip(),
         description=data.description.strip(),
@@ -43,8 +64,31 @@ def create_class(data: ClassCreate, owner: User = Depends(require_role(Role.owne
         capacity=data.capacity,
         location=data.location.strip(),
         created_by_id=owner.id,
+        trainer_id=data.trainer_id,
     )
     db.add(gym_class)
+    db.commit()
+    db.refresh(gym_class)
+    return _class_item(db, gym_class)
+
+
+@router.patch("/{class_id}/trainer", response_model=ClassItem)
+def update_class_trainer(
+    class_id: int,
+    data: ClassTrainerUpdate,
+    db: Session = Depends(get_db),
+):
+    gym_class = db.get(GymClass, class_id)
+    if gym_class is None:
+        raise HTTPException(status_code=404, detail="Class not found")
+    if gym_class.status != "scheduled" or gym_class.starts_at <= clock.gym_now():
+        raise HTTPException(status_code=400, detail="A trainer can only be changed for a future scheduled class.")
+    if data.trainer_id is not None and db.scalar(
+        select(User.id).where(User.id == data.trainer_id, User.role == Role.trainer)
+    ) is None:
+        raise HTTPException(status_code=404, detail="Trainer not found.")
+
+    gym_class.trainer_id = data.trainer_id
     db.commit()
     db.refresh(gym_class)
     return _class_item(db, gym_class)

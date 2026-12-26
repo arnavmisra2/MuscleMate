@@ -10,12 +10,12 @@ const NAV = {
     { key: "payments", label: "Payments", href: "/web/owner/payments.html" },
     { key: "attendance", label: "Attendance", href: "/web/owner/attendance.html" },
     { key: "classes", label: "Classes", href: "/web/owner/classes.html" },
-    { key: "analytics", label: "Analytics" },
+    { key: "analytics", label: "Analytics", href: "/web/owner/analytics.html" },
   ],
   trainer: [
     { key: "dashboard", label: "Dashboard", href: "/web/trainer/dashboard.html" },
     { key: "clients", label: "My clients", href: "/web/trainer/clients.html" },
-    { key: "classes", label: "Classes" },
+    { key: "classes", label: "Classes", href: "/web/trainer/classes.html" },
   ],
   client: [
     { key: "dashboard", label: "Dashboard", href: "/web/client/dashboard.html" },
